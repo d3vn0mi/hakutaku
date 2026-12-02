@@ -231,6 +231,18 @@ it("renovate offers sigma 3 updates only", () => {
   );
 });
 
+// setup-python takes the newest release of a minor version it is given, so a new patch release
+// would change a run unseen: the CI names the Python it runs by exact release.
+it("every Python the CI sets up is an exact release", () => {
+  const versions = steps(ciWorkflow().doc)
+    .filter(
+      ({ step }) => step.uses?.startsWith("actions/setup-python@") === true,
+    )
+    .map(({ step }) => String(step.with?.["python-version"]));
+  expect(versions.length).toBeGreaterThan(0);
+  expect(versions.filter((v) => !/^\d+\.\d+\.\d+$/.test(v))).toEqual([]);
+});
+
 it("ci.yml runs on branch pushes, pull requests and calls, with read-only contents", () => {
   const ci = ciWorkflow().doc;
   expect(ci.on).toEqual({
