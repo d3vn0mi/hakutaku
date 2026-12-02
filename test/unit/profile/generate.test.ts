@@ -738,6 +738,10 @@ it("keeps the root where no regular package lies above the directory without an 
   expect(
     await rootsOf("__init__.py", "tools/a/b/__init__.py", "sky/__init__.py"),
   ).toEqual([".", "tools/a"]);
+  // a package crossed to that itself sits under the repo top's __init__.py leaves no root behind
+  expect(
+    await rootsOf("__init__.py", "pkg/__init__.py", "pkg/ns/x/__init__.py"),
+  ).toEqual(["."]);
 });
 
 it("keeps the root below a directory without an __init__.py whose name Python cannot import", async () => {
