@@ -53,6 +53,7 @@ import type {
   ToolSpec,
 } from "../../../src/index.js";
 import { MCP_INSTRUCTIONS } from "../../../src/mcp/instructions.js";
+import { cleanReason } from "../../../src/redact/index.js";
 import { runTool, TOOL_NAMES, TOOL_SPECS } from "../../../src/tools/index.js";
 
 // The specifiers of a module's static imports and re-exports (import or export ... from, and a
@@ -125,6 +126,13 @@ it("exports the tool contract and the server instructions from '.'", async () =>
   expect(m.TOOL_NAMES).toBe(TOOL_NAMES);
   expect(m.runTool).toBe(runTool);
   expect(m.MCP_INSTRUCTIONS).toBe(MCP_INSTRUCTIONS);
+});
+
+it("exports cleanReason from '.', so that a host can clean a failed attempt's reason as hakutaku's own host does", async () => {
+  const m = await import("../../../src/index.js");
+  expect(m.cleanReason).toBe(cleanReason);
+  // This compiles only while '.' exports cleanReason with this signature.
+  expectTypeOf(m.cleanReason).toEqualTypeOf<(text: string) => string>();
 });
 
 it("exports the Host types, the tool types and every argument and answer type from '.'", () => {

@@ -21,6 +21,7 @@ export {
   toToken,
   viewOf,
 } from "./model/index.js";
+export { cleanReason } from "./redact/index.js";
 export type {
   Attempt,
   BuildFacts,

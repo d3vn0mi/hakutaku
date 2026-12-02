@@ -10,6 +10,10 @@ hakutaku follows semantic versioning, and stays at 0.x until the tool contract i
 - The blind spot `<n> Python files have imports that come from hakutaku's own resolver, not grimp` can count more files than before. grimp does not read a directory without an `__init__.py` inside a package, whatever the roots; it read the packages below such a directory only because 0.1.0 made them top-level, and now the resolver reads their imports. The count says which engine read a file, not how well its imports resolved.
 - The viewer's API answers `POST tool/code_repos`, which takes no `repo`. It refused the call with 422, because it added the repo it mounts to every call that named none.
 
+### Added
+
+- The library exports `cleanReason`, which cleans a build's reason for display: the home directory becomes `~`, and what looks like a secret is redacted. A host that builds its own `Host` from `readAttempt` can clean the reasons it hands back with it, as hakutaku's own host does.
+
 ## 0.1.0
 
 The first public release.
