@@ -148,7 +148,7 @@ Copyright: Copyright (c) 2021-Present VoidZero Inc. and Vitest contributors
 Use: runs the tests; development only
 
 ### @biomejs/biome
-Version: 2.6.5
+Version: 2.6.8
 Licence: MIT OR Apache-2.0
 Copyright: Copyright (c) 2023 Biome Developers and Contributors.
 Use: lints and formats the source; development only
