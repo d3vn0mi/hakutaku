@@ -313,6 +313,26 @@ it("leaves out a package another root's module, the standard library or grimp ho
   ]);
 }, 300_000);
 
+// grimp reads no directory without an __init__.py below a regular package, which Python reads as
+// a namespace portion of that package: whatever the roots, it names none of the portion's
+// modules. The profile's one root is the package's parent, since Python names the portion's
+// modules from the package, and hakutaku's resolver reads the portion's imports. A grimp that
+// starts reading portions fails this test, which says where to look again.
+it("reads a regular package alone, and not a directory without an __init__.py below it, under the one root that names both", async () => {
+  const { ctx } = await exportOf({
+    "sky/__init__.py": "",
+    "sky/_config.py": "VALUE = 1\n",
+    "sky/_internal/config.py": lines("from sky import _config"),
+    "sky/_internal/server/__init__.py": "",
+    "sky/_internal/server/requests.py": lines(
+      "from sky._internal import config",
+    ),
+  });
+  expect(ctx.profile.python.roots).toStrictEqual(["."]);
+  const facts = await grimpDriver.run(ctx);
+  expect([...facts.modules]).toStrictEqual(["sky", "sky._config"]);
+}, 300_000);
+
 it("keeps a metadata-only file's content out of grimp, while imports of it still name it", async () => {
   const { ctx } = await exportOf({
     "sim/src/observatory/__init__.py": "",

@@ -956,8 +956,10 @@ with its own configuration. The sample's:
 
 - **TypeScript aliases** come from each `package.json` (`exports` mapped to `src`) and from tsconfig
   `paths`, read as JSONC data. An `extends` into `node_modules` is recorded as unresolved.
-- **Python roots** are found by walking up from `__init__.py` files. Single-file modules come from
-  `pyproject.toml`.
+- **Python roots** are found by walking up from `__init__.py` files, and on through a directory
+  without one when a regular package lies above it, which Python reads as part of that package
+  (PEP 420). The walk stops at a name Python cannot import, and the repo top's own `__init__.py`
+  is not such a package. Single-file modules come from `pyproject.toml`.
 - **Conflicts.** Conflicting aliases stop the generator, rather than let the last one silently win.
 - **Never executed.** No repository config is run to build the profile. `tsconfig*.json`,
   `package.json`, `pyproject.toml` and `setup.cfg` are parsed as data.

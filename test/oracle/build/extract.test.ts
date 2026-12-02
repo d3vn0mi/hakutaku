@@ -1075,6 +1075,115 @@ it(
   TIMEOUT,
 );
 
+// A directory without an __init__.py inside a regular package is a namespace portion of that
+// package: its modules are named by their package chain, so an import of one reaches its file and
+// not the package's __init__.py. grimp reads nothing of the portion, so hakutaku's resolver does.
+const PORTION = {
+  "sky/__init__.py": "",
+  "sky/_internal/config.py": lines("VALUE = 1"),
+  "sky/_internal/server/__init__.py": "",
+  "sky/_internal/server/requests.py": lines("import sky._internal.config"),
+};
+
+it(
+  "reaches the module an import names, below a directory without an __init__.py inside a regular package",
+  async () => {
+    const dir = await exportOf(await oneCommit(PORTION));
+    const out = storePath();
+    const r = await extract(dir, out);
+    expect(r.result).toBe("built");
+    expect(r.gates.map((g) => g.ok)).toEqual(ALL_OK);
+    inStore(out, (s) => {
+      expect(
+        s.db
+          .prepare(
+            "SELECT f.path AS src, d.path AS dst FROM imports i JOIN files f ON f.id = i.src_file_id LEFT JOIN files d ON d.id = i.dst_file_id ORDER BY i.id",
+          )
+          .all(),
+      ).toEqual([
+        {
+          src: "sky/_internal/server/requests.py",
+          dst: "sky/_internal/config.py",
+        },
+      ]);
+    });
+    expect(
+      JSON.parse(readFileSync(join(dir, "profile.json"), "utf8")).python.roots,
+    ).toEqual(["."]);
+  },
+  TIMEOUT,
+);
+
+// The roots the generator writes and the files-indexed gate must agree on which files a root
+// names. A directory without an __init__.py below a regular package is read as part of that
+// package only where every name from it up can be imported. Below a name that cannot, no root
+// above names the files the gate still expects, and the build would fail its gates.
+const NOT_IMPORTABLE: Array<{
+  name: string;
+  files: Record<string, string>;
+  roots: string[];
+  indexed: string;
+}> = [
+  {
+    name: "a name between two regular packages",
+    files: {
+      "a/__init__.py": "",
+      "a/my-dir/b/__init__.py": lines("X = 1"),
+      "a/my-dir/b/x.py": lines("from . import y"),
+      "a/my-dir/b/y.py": lines("Y = 2"),
+    },
+    roots: [".", "a/my-dir"],
+    indexed: "python 4/4",
+  },
+  {
+    name: "the regular package above",
+    files: {
+      "my-pkg/__init__.py": "",
+      "my-pkg/ns/x/__init__.py": "",
+      "my-pkg/ns/x/y.py": lines("Y = 2"),
+      "my-pkg/ns/x/z.py": lines("from . import y"),
+    },
+    roots: [".", "my-pkg/ns"],
+    indexed: "python 3/3",
+  },
+  {
+    name: "a package further up the chain of the regular package above",
+    files: {
+      "p/__init__.py": "",
+      "p/b-c/__init__.py": "",
+      "p/b-c/m/__init__.py": "",
+      "p/b-c/m/ns/x/__init__.py": "",
+      "p/b-c/m/ns/x/y.py": lines("Y = 2"),
+      "p/b-c/m/ns/x/z.py": lines("from . import y"),
+    },
+    roots: [".", "p/b-c/m/ns"],
+    indexed: "python 4/4",
+  },
+];
+
+it(
+  "builds a repo whose directory without an __init__.py lies below a name that cannot be imported, on the roots the generator writes",
+  async () => {
+    for (const c of NOT_IMPORTABLE) {
+      const dir = await exportOf(await oneCommit(c.files));
+      const out = storePath();
+      const r = await extract(dir, out);
+      expect(
+        JSON.parse(readFileSync(join(dir, "profile.json"), "utf8")).python
+          .roots,
+        c.name,
+      ).toEqual(c.roots);
+      expect(r.result, c.name).toBe("built");
+      expect(
+        r.gates.map((g) => g.ok),
+        c.name,
+      ).toEqual(ALL_OK);
+      expect(r.gates[0]?.detail, c.name).toBe(c.indexed);
+    }
+  },
+  TIMEOUT,
+);
+
 it(
   "prints one ExtractResult line and exits 3 when the gates fail",
   async () => {

@@ -12,6 +12,10 @@ import { dirname, join } from "node:path";
 import { afterAll, expect, it } from "vitest";
 import * as build from "../../../src/build.js";
 import {
+  pythonModuleIndex,
+  pythonShadowedModules,
+} from "../../../src/manifests/index.js";
+import {
   DEFAULT_PROFILE,
   generateProfile,
   loadProfile,
@@ -656,6 +660,135 @@ it("lists the roots in path order, whatever order their packages come in", async
   );
   expect(g.profile.python.roots).toEqual(["sim/sky", "sim/sky-x"]);
   expect(g.found.pythonRoots).toEqual(["sim/sky", "sim/sky-x"]);
+});
+
+// A directory without an __init__.py inside a regular package is a namespace portion of that
+// package (PEP 420): Python names its modules from the package, not from the directory. So the
+// root is the parent of the outermost regular package, across as many such directories as lie
+// on the way up, as long as every name on the way is one Python can import. Elsewhere the root
+// stays where the walk up from the __init__.py files stops.
+
+// The Python roots of a snapshot that holds these empty files.
+const rootsOf = async (...paths: string[]): Promise<string[]> =>
+  (
+    await generateProfile(
+      snapshot(Object.fromEntries(paths.map((path) => [path, ""]))),
+    )
+  ).profile.python.roots;
+
+it("takes the parent of the outermost regular package across a directory without an __init__.py, so that no file loses its name", async () => {
+  const paths = [
+    "sky/__init__.py",
+    "sky/_internal/config.py",
+    "sky/_internal/server/__init__.py",
+    "sky/_internal/server/requests.py",
+    "tests/__init__.py",
+    "tests/_utils/config/__init__.py",
+    "tests/_utils/config/test_reader.py",
+  ];
+  const g = await generateProfile(
+    snapshot(Object.fromEntries(paths.map((path) => [path, ""]))),
+  );
+  expect(g.profile.python.roots).toEqual(["."]);
+  expect(g.found.pythonRoots).toEqual(["."]);
+  // each file is named by its package chain, so sky/_internal/config.py and the package
+  // tests/_utils/config, which would both be "config" under roots of their own, are two modules
+  expect(
+    Object.fromEntries(pythonModuleIndex(paths, g.profile.python.roots, [])),
+  ).toEqual({
+    sky: "sky/__init__.py",
+    "sky._internal.config": "sky/_internal/config.py",
+    "sky._internal.server": "sky/_internal/server/__init__.py",
+    "sky._internal.server.requests": "sky/_internal/server/requests.py",
+    tests: "tests/__init__.py",
+    "tests._utils.config": "tests/_utils/config/__init__.py",
+    "tests._utils.config.test_reader": "tests/_utils/config/test_reader.py",
+  });
+  expect(pythonShadowedModules(paths, g.profile.python.roots, [])).toEqual([]);
+});
+
+it("crosses several directories without an __init__.py, and gives sibling portions of one package one root", async () => {
+  expect(await rootsOf("a/__init__.py", "a/x/y/z/__init__.py")).toEqual(["."]);
+  expect(
+    await rootsOf(
+      "pkg/__init__.py",
+      "pkg/ns/a/__init__.py",
+      "pkg/ns/b/__init__.py",
+      "pkg/other/ns2/c/__init__.py",
+    ),
+  ).toEqual(["."]);
+});
+
+it("takes the parent of the package it crosses to, which is the repo top only for a package that sits there", async () => {
+  expect(
+    await rootsOf(
+      "src/pkg/__init__.py",
+      "src/pkg/ns/sub/__init__.py",
+      "tools/x/y/__init__.py",
+    ),
+  ).toEqual(["src", "tools/x"]);
+});
+
+it("keeps the root where no regular package lies above the directory without an __init__.py, and never crosses to a package at the repo top", async () => {
+  expect(await rootsOf("tests/helpers/__init__.py")).toEqual(["tests"]);
+  expect(await rootsOf("sim/src/observatory/ephemeris/__init__.py")).toEqual([
+    "sim/src/observatory",
+  ]);
+  // the repo top's own __init__.py makes the top a package, which no root inside the repo names
+  expect(
+    await rootsOf("__init__.py", "tools/a/b/__init__.py", "sky/__init__.py"),
+  ).toEqual([".", "tools/a"]);
+});
+
+it("keeps the root below a directory without an __init__.py whose name Python cannot import", async () => {
+  expect(await rootsOf("a/__init__.py", "a/my-dir/b/__init__.py")).toEqual([
+    ".",
+    "a/my-dir",
+  ]);
+  expect(await rootsOf("a/__init__.py", "a/2x/b/__init__.py")).toEqual([
+    ".",
+    "a/2x",
+  ]);
+});
+
+it("keeps the root where the regular package above, or a name on the way up to its top, cannot be imported", async () => {
+  // no import statement can write my-pkg, so no root above it names the files below it
+  expect(
+    await rootsOf(
+      "my-pkg/__init__.py",
+      "my-pkg/ns/x/__init__.py",
+      "my-pkg/ns/x/y.py",
+    ),
+  ).toEqual([".", "my-pkg/ns"]);
+  // the climb stops at the name between two regular packages that no import can write
+  expect(
+    await rootsOf(
+      "p/__init__.py",
+      "p/gap/q/__init__.py",
+      "p/gap/q/my-dir/r/__init__.py",
+    ),
+  ).toEqual([".", "p/gap/q/my-dir"]);
+  // nor does it pass a package above whose own chain up to the top holds such a name: m is
+  // importable, but p/b-c is not, so no root above names the files below p/b-c/m
+  expect(
+    await rootsOf(
+      "p/__init__.py",
+      "p/b-c/__init__.py",
+      "p/b-c/m/__init__.py",
+      "p/b-c/m/ns/x/__init__.py",
+    ),
+  ).toEqual([".", "p/b-c/m/ns"]);
+});
+
+it("climbs through every importable regular package and directory without an __init__.py on the way up", async () => {
+  expect(
+    await rootsOf(
+      "p/__init__.py",
+      "p/gap/q/__init__.py",
+      "p/gap/q/mid/r/__init__.py",
+      "p/gap/q/mid/r/s/__init__.py",
+    ),
+  ).toEqual(["."]);
 });
 
 it("lists single-file modules from <dir>/ before <dir>/src/, identifiers only, sorted and once", async () => {

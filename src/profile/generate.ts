@@ -210,17 +210,16 @@ export async function generateProfile(
     }
   }
 
-  // The roots: from each directory holding an __init__.py ("" for the repo top), up while its
-  // parent holds one too; the root is the topmost one's parent, and the repo top, ".", at most.
+  // The roots: from each directory holding an __init__.py ("" for the repo top), up to the top of
+  // its package; the root is that top's parent, and the repo top, ".", at most.
   const packages = new Set<string>();
   for (const path of sorted) {
     if (posix.basename(path) === "__init__.py") packages.add(parentOf(path));
   }
   const roots = new Set<string>();
   for (const dir of packages) {
-    let top = dir;
-    while (top !== "" && packages.has(parentOf(top))) top = parentOf(top);
-    const root = parentOf(top); // "" for a package at, or directly under, the repo top
+    // "" for a package at, or directly under, the repo top
+    const root = parentOf(topOfPackage(dir, packages));
     roots.add(root === "" ? "." : root);
   }
 
@@ -518,6 +517,47 @@ const vendored = (path: string): boolean =>
 // A path's directory, "" for the repo top.
 const parentOf = (path: string): string =>
   path.slice(0, Math.max(0, path.lastIndexOf("/")));
+
+// Whether a directory's name is one Python can import.
+const importable = (dir: string): boolean =>
+  IDENTIFIER.test(posix.basename(dir));
+
+// The topmost directory of the package that holds `dir`: up while the parent holds an __init__.py
+// too, and across the directories that hold none to the regular package above them. Python reads
+// such a directory as a namespace portion of that package (PEP 420), and names its modules from
+// the package, not from the directory.
+function topOfPackage(dir: string, packages: ReadonlySet<string>): string {
+  let top = dir;
+  for (;;) {
+    while (top !== "" && packages.has(parentOf(top))) top = parentOf(top);
+    const above = topOfPackageAbove(top, packages);
+    if (above === null) return top;
+    top = above;
+  }
+}
+
+// The top of the nearest regular package above `dir`, past the directories between that hold no
+// __init__.py; null where there is none, or where a name on the way up, the package's own chain
+// included, is one Python cannot import: no root above it could name the files below it, which
+// the files-indexed gate still expects. The repo top is not that package, since no root inside
+// the repo can name it.
+function topOfPackageAbove(
+  dir: string,
+  packages: ReadonlySet<string>,
+): string | null {
+  let above = parentOf(dir);
+  while (above !== "" && !packages.has(above)) {
+    if (!importable(above)) return null;
+    above = parentOf(above);
+  }
+  if (above === "" || !importable(above)) return null;
+  let top = above;
+  while (top !== "" && packages.has(parentOf(top))) {
+    top = parentOf(top);
+    if (top !== "" && !importable(top)) return null;
+  }
+  return top;
+}
 
 // extends: one spec, or a list of them.
 const specsOf = (value: unknown): string[] =>
