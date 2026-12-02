@@ -22,8 +22,8 @@ env:
   IBM_TELEMETRY_DISABLED: "true"
 
 jobs:
-  # The same CI as every push: the Linux job on its three Node versions, the determinism check
-  # and the macOS smoke test.
+  # The same CI as every push: the Linux job on its three Node versions and its Python 3.15 leg,
+  # the determinism check and the macOS smoke test.
   ci:
     permissions:
       contents: read
