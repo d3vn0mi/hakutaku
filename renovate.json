@@ -10,5 +10,12 @@
   },
   "dependencyDashboardApproval": true,
   "automerge": false,
-  "ignorePaths": ["fixtures/**"]
+  "ignorePaths": ["fixtures/**"],
+  "packageRules": [
+    {
+      "description": "engines.node is the oldest Node hakutaku supports, which package.json, the pack test and the docs state; a person moves it, so Renovate neither pins nor bumps it",
+      "matchDepTypes": ["engines"],
+      "enabled": false
+    }
+  ]
 }

@@ -209,6 +209,16 @@ it("renovate proposes updates after 14 days, and never pushes or merges on its o
   expect(r.extends).toContain("helpers:pinGitHubActionDigestsToSemver");
 });
 
+// rangeStrategy "pin" reaches engines.node as well: the floor that the pack test, the docs and
+// the engine pins read, ">=22.16", would become one exact, brand-new Node release. A person moves
+// the floor, so Renovate neither pins nor bumps it.
+it("renovate neither pins nor bumps engines.node", () => {
+  const r = JSON.parse(readFileSync("renovate.json", "utf8"));
+  expect(r.packageRules).toContainEqual(
+    expect.objectContaining({ matchDepTypes: ["engines"], enabled: false }),
+  );
+});
+
 it("ci.yml runs on branch pushes, pull requests and calls, with read-only contents", () => {
   const ci = ciWorkflow().doc;
   expect(ci.on).toEqual({
