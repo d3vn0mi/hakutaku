@@ -277,11 +277,13 @@ function tool(
       }),
     );
   }
+  // code_repos takes no arguments, so it never gets the repo the viewer mounts, as in hakutaku
+  // query; a repo it is given is refused as for any tool.
   const result = runTool(
     host,
     ctx,
     name,
-    given ? args : { repo, ...args },
+    given || name === "code_repos" ? args : { repo, ...args },
     log,
   );
   return result.ok

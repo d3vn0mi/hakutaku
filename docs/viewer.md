@@ -312,6 +312,8 @@ A host must:
 `tool/code_refresh` is refused, with 404: a host that authenticates with a cookie would otherwise let
 a page of another site start a build. A tool call runs on the mounted repo only: a `repo` argument
 naming another is refused with 400, and an ID of another repo by the tool itself, with 422.
+`code_repos` takes no `repo`, so it is called with none and answers as it does anywhere: with the
+repos the host offers the caller, which for `hakutaku view` is the mounted repo alone.
 
 **Headers.** Every answer, from both, carries these:
 

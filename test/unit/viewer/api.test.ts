@@ -189,6 +189,34 @@ it("POST tool answers exactly what runTool answers", () => {
   ]);
 });
 
+// code_repos takes no arguments, so a call that names none is passed on as it is, not with the
+// repo the viewer mounts: hakutaku query does the same.
+it("POST tool/code_repos answers exactly what runTool answers", () => {
+  const host = tinyHost(tinyStore());
+  const direct = runTool(host, undefined, "code_repos", {}) as {
+    answer: { repos: Array<{ id: string }> };
+  };
+  expect(direct.answer.repos.map((entry) => entry.id)).toEqual(["tiny"]);
+  const r = post("tool/code_repos", "{}", host);
+  expect([r.status, r.body]).toEqual([
+    200,
+    JSON.stringify(direct.answer, null, 2),
+  ]);
+});
+
+it("POST tool/code_repos refuses a repo argument as for every tool: another repo by the viewer, the mounted one by the tool", () => {
+  const host = tinyHost(tinyStore());
+  const other = post("tool/code_repos", '{"repo":"other"}', host);
+  expect([other.status, err(other).code, err(other).field]).toEqual([
+    400,
+    "invalid_argument",
+    "repo",
+  ]);
+  const named = post("tool/code_repos", '{"repo":"tiny"}', host);
+  expect([named.status, err(named).code]).toEqual([422, "invalid_argument"]);
+  expect(err(named).message).toContain("is not an argument of code_repos");
+});
+
 it("refuses refresh, unknown tools, another repo, bad bodies and wrong methods", () => {
   const host = tinyHost(tinyStore());
   expect(post("tool/code_refresh", "{}").status).toBe(404);
