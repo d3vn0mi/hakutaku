@@ -18,6 +18,12 @@ hakutaku follows semantic versioning, and stays at 0.x until the tool contract i
 ### Changed
 
 - The README names a limit of deep detail: the Pyright inside scip-python 0.6.8 reads Python 3.13 and later as 3.11, so a branch gated on `sys.version_info >= (3, 12)` or later reads as not taken, and a call can bind to the definition on the `else` branch. The interpreter is the `python3` that was first on your `PATH` when the engines were installed; install them with a Python from 3.10 to 3.12 first on it.
+- CI also runs the suite on Python 3.15.2, beside 3.12.16 on every Node, and holds the sample's content hash to one value across all four legs. The sample is built at standard detail, so that comparison covers grimp, ast-grep and scip-typescript; scip-python, which only runs at deep detail, has its own tests.
+- Development tools move: Biome 2.6.8, Playwright 1.65.1 (Chromium 159), axe-core 4.14.1, Vite 8.3.8 for the test runner, and CI's upload-artifact and download-artifact actions. None of them changes what the build writes: `dist/` is the same under Vite 8 as under 7. Renovate's configuration moves to its dashboard object form, stops offering to pin `engines.node`, and offers sigma 3 updates only until the viewer's map is ported to sigma 4.
+
+### Security
+
+- `npm audit` reports GHSA-ghv9-86vm-4v8m, a command injection on Windows in `cross-spawn` 7.0.6, which the MCP SDK depends on. hakutaku is not affected. The flaw is Windows-only, and hakutaku runs on Linux and macOS. Only the SDK's stdio client starts processes with `cross-spawn`, and hakutaku imports only the SDK's server; its tests use the client. The package carries no lockfile, so an install resolves the SDK's `^7.0.5` to a fixed release. This repository's own lock takes `cross-spawn` 7.1.2 in 0.1.2, once that release is 14 days old, as every dependency does.
 
 ## 0.1.0
 
