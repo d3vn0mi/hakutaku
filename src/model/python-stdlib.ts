@@ -1,10 +1,13 @@
-// The top-level names of CPython 3.13's standard-library modules, private ones included:
-// a static list, so that a store never depends on the Python that runs a build.
+// The top-level names of CPython 3.13's standard-library modules, private ones included, and
+// the public ones that 3.14 and 3.15 added: a static list, so that a store never depends on the
+// Python that runs a build.
 //
 // Derived from CPython 3.12's sys.stdlib_module_names, less the modules 3.13 removed
 // (PEP 594's, lib2to3, and the private _crypt and _msi behind crypt and msilib), plus the
-// _interpchannels, _interpqueues and _interpreters modules it added. Other private
-// modules new in 3.13 are not listed; an import of one is labelled pypi.
+// _interpchannels, _interpqueues and _interpreters modules it added, then annotationlib and
+// compression, which 3.14 added, and profiling, which 3.15 added. Other private modules new in
+// 3.13 or later are not listed; an import of one is labelled pypi. The sre_compile, sre_constants
+// and sre_parse modules, which 3.15 removed, stay: the older Pythons that grimp reads hold them.
 export const PYTHON_STDLIB: ReadonlySet<string> = new Set([
   "__future__",
   "_abc",
@@ -96,6 +99,7 @@ export const PYTHON_STDLIB: ReadonlySet<string> = new Set([
   "_winapi",
   "_zoneinfo",
   "abc",
+  "annotationlib",
   "antigravity",
   "argparse",
   "array",
@@ -118,6 +122,7 @@ export const PYTHON_STDLIB: ReadonlySet<string> = new Set([
   "collections",
   "colorsys",
   "compileall",
+  "compression",
   "concurrent",
   "configparser",
   "contextlib",
@@ -203,6 +208,7 @@ export const PYTHON_STDLIB: ReadonlySet<string> = new Set([
   "posixpath",
   "pprint",
   "profile",
+  "profiling",
   "pstats",
   "pty",
   "pwd",

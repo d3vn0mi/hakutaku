@@ -129,6 +129,24 @@ it.each<[string, string, string, PythonResolution]>([
     { ecosystem: "python", name: "__future__" },
   ],
   [
+    "a module that Python 3.14 added is in the standard library",
+    "sim/tests/test_cli.py",
+    "compression.zstd",
+    { ecosystem: "python", name: "compression" },
+  ],
+  [
+    "so is the other that 3.14 added",
+    "sim/tests/test_cli.py",
+    "annotationlib",
+    { ecosystem: "python", name: "annotationlib" },
+  ],
+  [
+    "and the one that 3.15 added",
+    "sim/tests/test_cli.py",
+    "profiling.sampling",
+    { ecosystem: "python", name: "profiling" },
+  ],
+  [
     "a top-level name in neither is a PyPI package",
     "sim/tests/test_cli.py",
     "astropy",

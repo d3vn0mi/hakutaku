@@ -401,6 +401,31 @@ it("leaves out a package whose name a module under an earlier root, the standard
   ]);
 });
 
+// The roots come after the standard library on Python's path, so a package named for a module
+// that Python 3.14 or 3.15 added would be read on an older Python and found as the standard
+// library's on a newer one. It is left out on every Python, as the older names are.
+it("leaves out a package named for a module that Python 3.14 or 3.15 added, whichever Python runs the build", async () => {
+  const { ctx, logged } = standIn({
+    files: {
+      "sim/src/annotationlib/__init__.py": "",
+      "sim/src/compression/__init__.py": "",
+      "sim/src/observatory/__init__.py": "",
+      "sim/src/observatory/a.py": "",
+      "sim/src/profiling/__init__.py": "",
+    },
+    roots: ["sim/src"],
+  });
+  await grimpDriver.run(ctx);
+  expect(record(ctx).input.packages).toStrictEqual(["observatory"]);
+  const left = (name: string) =>
+    `grimp: left out the package sim/src/${name}: the standard library holds the name ${name}; hakutaku's resolver reads its imports`;
+  expect(logged).toStrictEqual([
+    left("annotationlib"),
+    left("compression"),
+    left("profiling"),
+  ]);
+});
+
 it("keeps stand-ins and unreadable files out of the modules it returns, and passes the driver's warnings on", async () => {
   const { ctx, logged } = standIn({
     ...SKY,
