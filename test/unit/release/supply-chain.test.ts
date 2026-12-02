@@ -21,6 +21,14 @@ interface Step {
   with?: Record<string, unknown>;
   env?: Record<string, unknown>;
   "continue-on-error"?: unknown;
+  if?: string;
+}
+
+// The matrix of a job: the axes that the tests read, and the legs it adds beyond their product.
+interface Matrix {
+  node?: string[];
+  python?: string[];
+  include?: Array<Record<string, string>>;
 }
 
 // The fields of a job the tests read; environment as release.yml's pages job writes it.
@@ -32,6 +40,7 @@ interface Job {
   "timeout-minutes"?: number;
   "continue-on-error"?: unknown;
   defaults?: unknown;
+  strategy?: { "fail-fast"?: boolean; matrix?: Matrix };
   steps?: Step[];
   secrets?: unknown;
 }
@@ -231,14 +240,29 @@ it("renovate offers sigma 3 updates only", () => {
   );
 });
 
+// The Python releases a workflow sets up: the literal of each setup-python step or, for a step
+// that reads the matrix, each python the matrix names, in its axis and in its include entries.
+function pythonsOf(doc: Workflow): string[] {
+  return Object.values(doc.jobs ?? {}).flatMap((job) => {
+    const matrix = job.strategy?.matrix;
+    return (job.steps ?? [])
+      .filter((step) => step.uses?.startsWith("actions/setup-python@") === true)
+      .flatMap((step) => {
+        const version = String(step.with?.["python-version"]);
+        if (version !== expr("matrix.python")) return [version];
+        return [
+          ...(matrix?.python ?? []),
+          ...(matrix?.include ?? []).flatMap((leg) => leg.python ?? []),
+        ];
+      });
+  });
+}
+
 // setup-python takes the newest release of a minor version it is given, so a new patch release
-// would change a run unseen: the CI names the Python it runs by exact release.
+// would change a run unseen: the CI names the Python it runs by exact release. Renovate does not
+// see a version that a matrix holds, so a person moves each one.
 it("every Python the CI sets up is an exact release", () => {
-  const versions = steps(ciWorkflow().doc)
-    .filter(
-      ({ step }) => step.uses?.startsWith("actions/setup-python@") === true,
-    )
-    .map(({ step }) => String(step.with?.["python-version"]));
+  const versions = pythonsOf(ciWorkflow().doc);
   expect(versions.length).toBeGreaterThan(0);
   expect(versions.filter((v) => !/^\d+\.\d+\.\d+$/.test(v))).toEqual([]);
 });
@@ -267,6 +291,64 @@ const usesOf = (job: string): string[] =>
 
 // An expression of GitHub's, written here without a template literal's placeholder.
 const expr = (inner: string): string => `$\{{ ${inner} }}`;
+
+// The suite runs on Python 3.12, the newest Python that Pyright, inside scip-python, reads
+// correctly, on every Node, and on 3.15 on one more leg. Python is an axis of the matrix, so that
+// the include entry becomes a leg of its own: without the axis it would merge into the Node leg it
+// names, and 3.12 would go from that leg unseen. Every leg uploads the sample's content hash, and
+// the determinism job holds them all to one value, across Node, SQLite and Python.
+it("ci.yml runs the suite on Python 3.12 and, on one more leg, on 3.15, and compares every leg's hash", () => {
+  const ci = ciWorkflow().doc;
+  const linux = ci.jobs?.linux;
+  const matrix = linux?.strategy?.matrix;
+  if (
+    matrix?.node === undefined ||
+    matrix.python === undefined ||
+    matrix.include === undefined
+  ) {
+    throw new Error(
+      "ci.yml's linux job has no node, python and include matrix",
+    );
+  }
+  const { node, python, include } = matrix;
+  expect(python).toEqual([expect.stringMatching(/^3\.12\.\d+$/)]);
+  expect(include).toEqual([
+    { node: expect.any(String), python: expect.stringMatching(/^3\.15\.\d+$/) },
+  ]);
+  const extra = include[0];
+  expect(node).toContain(extra?.node);
+  expect(python).not.toContain(extra?.python);
+  const legs = [
+    ...node.flatMap((n) => python.map((p) => ({ node: n, python: p }))),
+    ...include,
+  ];
+  const linuxSteps = linux?.steps ?? [];
+  const using = (action: string) =>
+    linuxSteps.find((s) => s.uses?.startsWith(`${action}@`));
+  expect(using("actions/setup-python")?.with?.["python-version"]).toBe(
+    expr("matrix.python"),
+  );
+  // an install records the interpreter it found, and an install that still verifies is kept, so
+  // a cache saved on one Python must not be restored on another
+  expect(String(using("actions/cache")?.with?.key)).toContain(
+    expr("matrix.python"),
+  );
+  // the viewer's end-to-end tests run once, as before
+  expect(legs.filter((leg) => leg.node === "lts/*")).toHaveLength(1);
+  expect(linuxSteps.find((s) => s.name === "viewer end-to-end")?.if).toBe(
+    "matrix.node == 'lts/*'",
+  );
+  // one hash per leg, each in an artifact of its own, and the determinism job waits for them all
+  expect(using("actions/upload-artifact")?.with?.name).toBe(
+    `sample-hash-${expr("strategy.job-index")}`,
+  );
+  const compare = (ci.jobs?.determinism?.steps ?? [])
+    .map((s) => s.run ?? "")
+    .join("\n");
+  expect(
+    /ls hashes\/\*\/sample-hash\.txt \| wc -l\)" -eq (\d+)/.exec(compare)?.[1],
+  ).toBe(String(legs.length));
+});
 
 it("release.yml runs only for v* tags, with no default permissions", () => {
   const rel = release();

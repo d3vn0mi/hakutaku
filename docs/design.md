@@ -1012,7 +1012,7 @@ every push. Each check below says what it holds.
   as many sandboxed extracts as there are extract cases.
 - **Determinism.** Two builds of one commit give the same content hash, also when two refs name the
   commit. CI builds the sample on each Node version it runs (22.16, the current LTS and the current
-  release), each with its own SQLite, and compares the hashes.
+  release), each with its own SQLite, and on Python 3.15 as well as 3.12, and compares the hashes.
 - **Gates.** A deliberately broken profile fails a gate, in two cases: a missing Python root, and
   imports resolved `nodenext`-style. The previous store keeps serving, and the failure is recorded as
   the last attempt, so the repository reads as stale, with the reason.

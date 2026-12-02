@@ -66,14 +66,15 @@ Chromium and Firefox headed, on the machine's own GPU, one test at a time, so it
 session and never runs in CI.
 
 **What CI will run**, on Linux with Node 22.16, the current Node LTS and the current Node release,
-plus a macOS smoke test, which installs the packed package and its engines, maps the sample and
-answers one query:
+each on Python 3.12, and with the current Node release again on Python 3.15, plus a macOS smoke
+test, which installs the packed package and its engines, maps the sample and answers one query:
 
 1. typecheck and lint;
 2. unit tests;
 3. the engines, the deep ones included, installed from the lockfile;
 4. the golden answers on the synthetic sample;
-5. a determinism check: the three Node versions must build the sample to one content hash;
+5. a determinism check: every leg, the three Node versions and the Python 3.15 one, must build the
+   sample to one content hash;
 6. the hostile-repository fixtures, first with no sandbox, since the no-execution controls must hold
    without one, then with every extract inside bubblewrap, under strace, which finds no exec of a
    snapshot or fixture file and no internet socket inside;
