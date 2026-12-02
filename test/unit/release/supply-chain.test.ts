@@ -203,6 +203,7 @@ it("renovate proposes updates after 14 days, and never pushes or merges on its o
   const r = JSON.parse(readFileSync("renovate.json", "utf8"));
   expect(r.minimumReleaseAge).toBe("14 days");
   expect(r.internalChecksFilter).toBe("strict");
+  expect(r.dependencyDashboard).toEqual({ enabled: true });
   expect(r.dependencyDashboardApproval).toBe(true);
   expect(r.automerge).toBe(false);
   expect(r.extends).toContain("helpers:pinGitHubActionDigestsToSemver");
