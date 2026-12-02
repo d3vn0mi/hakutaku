@@ -219,6 +219,18 @@ it("renovate neither pins nor bumps engines.node", () => {
   );
 });
 
+// sigma 4 is a rewrite of the rendering that the viewer's map code has to be ported to, and it
+// needs tests of its own. A person moves to it, so Renovate offers sigma 3 updates only.
+it("renovate offers sigma 3 updates only", () => {
+  const r = JSON.parse(readFileSync("renovate.json", "utf8"));
+  expect(r.packageRules).toContainEqual(
+    expect.objectContaining({
+      matchPackageNames: ["sigma"],
+      allowedVersions: "<4",
+    }),
+  );
+});
+
 it("ci.yml runs on branch pushes, pull requests and calls, with read-only contents", () => {
   const ci = ciWorkflow().doc;
   expect(ci.on).toEqual({

@@ -16,6 +16,11 @@
       "description": "engines.node is the oldest Node hakutaku supports, which package.json, the pack test and the docs state; a person moves it, so Renovate neither pins nor bumps it",
       "matchDepTypes": ["engines"],
       "enabled": false
+    },
+    {
+      "description": "sigma 4 is a rewrite that the viewer's map code has to be ported to, with tests of its own; a person moves to it, so until then Renovate offers sigma 3 updates only",
+      "matchPackageNames": ["sigma"],
+      "allowedVersions": "<4"
     }
   ]
 }
