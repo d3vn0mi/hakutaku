@@ -249,6 +249,19 @@ it("README's viewer section shows the sample's map and its source view", () => {
   expect(viewer).toContain("All screenshots come from the synthetic sample.");
 });
 
+// The limit about the Pyright inside scip-python names the version the lock pins. A newer
+// scip-python may carry a newer Pyright, and then the limit is read again, not left to go stale.
+it("README's Pyright limit names the scip-python version that the engine lock pins", () => {
+  const lock = JSON.parse(read("engines.lock.json")) as {
+    engines: Record<string, { version: string }>;
+  };
+  const pinned = lock.engines["scip-python"]?.version;
+  const limits = section(readme, "Limits and blind spots").replace(/\s+/g, " ");
+  expect(limits).toContain(
+    `The Pyright inside scip-python ${pinned} knows Python up to 3.12`,
+  );
+});
+
 it("README's credits point to NOTICE and the licence texts, and its licence line is the project's", () => {
   const credits = section(readme, "Credits");
   expect(credits).toContain("[NOTICE](NOTICE)");

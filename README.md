@@ -423,6 +423,12 @@ vulnerability, follow [SECURITY.md](SECURITY.md), never a public issue.
 - **At `deep` detail, the host's Python can change a few answers.** Pyright asks the pinned Python
   for its search paths, which include that Python's own site-packages, so a package installed there
   can change some deep call answers from one machine to another.
+- **At `deep` detail, Pyright reads Python 3.13 and later as 3.11.** The Pyright inside scip-python
+  0.6.8 knows Python up to 3.12, and takes a newer interpreter for 3.11. Code gated on
+  `sys.version_info >= (3, 12)` or later then reads as not taken, so a call can bind to the
+  definition on the `else` branch: a wrong answer, not a missing one. hakutaku gives Pyright no
+  version of its own. The interpreter is the `python3` that was first on your `PATH` when the engines
+  were installed, so install them with a Python from 3.10 to 3.12 first on it.
 - **At `deep` detail, Pyright follows imports into files that hakutaku leaves out.** It reads a large
   or generated Python file that an indexed file imports, though nothing from that file is stored. A
   huge imported module can use up the deep tier's hour or its memory cap; the build then falls back to

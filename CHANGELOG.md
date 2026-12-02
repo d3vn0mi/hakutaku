@@ -15,6 +15,10 @@ hakutaku follows semantic versioning, and stays at 0.x until the tool contract i
 
 - The library exports `cleanReason`, which cleans a build's reason for display: the home directory becomes `~`, and what looks like a secret is redacted. A host that builds its own `Host` from `readAttempt` can clean the reasons it hands back with it, as hakutaku's own host does.
 
+### Changed
+
+- The README names a limit of deep detail: the Pyright inside scip-python 0.6.8 reads Python 3.13 and later as 3.11, so a branch gated on `sys.version_info >= (3, 12)` or later reads as not taken, and a call can bind to the definition on the `else` branch. The interpreter is the `python3` that was first on your `PATH` when the engines were installed; install them with a Python from 3.10 to 3.12 first on it.
+
 ## 0.1.0
 
 The first public release.
