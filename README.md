@@ -2,6 +2,8 @@
 
 hakutaku maps a code repository for AI agents first and people second: who calls what, what a change reaches, what matters most. It works from one local store, and never runs the repository's code.
 
+**The name.** 白沢 (*hakutaku*, はくたく) is the Japanese name of the Baize (白澤, *Bái Zé*). In Chinese lore it is a beast that knew all things: it met the Yellow Emperor and described every kind of creature, so that each could be catalogued. The characters mean "white" (白, *haku*) and "marsh" (沢, *taku*, the modern Japanese form of 澤). hakutaku does the same for a codebase: it catalogues it by reading it, never by running it.
+
 ## Quick start
 
 You need Node.js 22.16 or later, on Linux or macOS, and git. Python 3.10 or later, with pip, is optional: hakutaku reads
