@@ -142,7 +142,7 @@ Copyright: not stated in the licence file
 Use: compiles and typechecks hakutaku's source; development only
 
 ### vitest
-Version: 5.1.0
+Version: 5.1.2
 Licence: MIT
 Copyright: Copyright (c) 2021-Present VoidZero Inc. and Vitest contributors
 Use: runs the tests; development only
