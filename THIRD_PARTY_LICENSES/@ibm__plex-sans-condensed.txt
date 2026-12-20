@@ -1,4 +1,4 @@
-@ibm/plex-sans-condensed 2.0.0
+@ibm/plex-sans-condensed 3.0.0
 Licence: OFL-1.1
 
 ---- LICENSE.txt ----
