@@ -2,6 +2,18 @@
 
 hakutaku follows semantic versioning, and stays at 0.x until the tool contract is frozen.
 
+## 0.1.2
+
+### Security
+
+- This repository's lock takes `cross-spawn` 7.1.2, as 0.1.1 said it would. It fixes GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f, three command or argument injections on Windows in the 7.0.6 that the MCP SDK pulled in. hakutaku was never affected: it runs on Linux and macOS, and imports only the SDK's server, never the stdio client that starts processes. 7.1.2 is inside the SDK's `^7.0.5`, so the published package does not change, and a fresh install already resolved it. `npm audit` reports no vulnerability.
+
+### Changed
+
+- The viewer bundles version 3.1 of the IBM Plex Sans Condensed fonts, from `@ibm/plex-sans-condensed` 3.0.0: the same four Latin-1 files, light, regular, medium and semibold, under the same licence, with new currency and punctuation characters and corrected metrics for N and the letters drawn from it.
+- Development tools move: vitest 5.1.2, Vite 8.4.1 for the test runner, Biome 2.6.9, Playwright 1.65.2 (Chromium 159, as before), `@axe-core/playwright` 4.14.1, `@types/node` 26.6.11, and CI's setup-node action v7.2.0. None of them changes what the build writes: `dist/` is the same but for the fonts above. Biome's `noDescendingSpecificity` is turned off: from 2.6.9 it reports the viewer's focus styles, which come first in the stylesheet on purpose and win on specificity wherever they stand.
+- CI's Python 3.15 leg stays on 3.15.2. 3.15.3 came out on 2026-12-08 and is not yet 14 days old.
+
 ## 0.1.1
 
 ### Fixed
