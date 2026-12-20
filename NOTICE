@@ -154,7 +154,7 @@ Copyright: Copyright (c) 2023 Biome Developers and Contributors.
 Use: lints and formats the source; development only
 
 ### @types/node
-Version: 26.6.6
+Version: 26.6.11
 Licence: MIT
 Copyright: Copyright (c) Microsoft Corporation.
 Use: Node.js type declarations for the typechecker; development only
