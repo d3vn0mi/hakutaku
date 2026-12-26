@@ -14,7 +14,7 @@ Install hakutaku once, globally, outside any repository, and map the repository 
 as the README's [quick start](../README.md#quick-start) shows:
 
 ```sh
-npm install -g hakutaku@0.1.2
+npm install -g hakutaku@0.1.3
 ```
 
 Register the server in your MCP client by absolute paths: the Node.js binary as the command, and
