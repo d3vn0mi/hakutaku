@@ -158,8 +158,10 @@ jobs:
           done
           test "$(sort -u hashes/*/sample-hash.txt | wc -l)" -eq 1
 
+  # On an Intel runner: GitHub's arm64 macOS runners, which macos-latest names, ran short in
+  # December 2026, and a job left without a runner fails the release that calls this workflow.
   macos-smoke:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
