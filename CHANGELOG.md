@@ -2,17 +2,25 @@
 
 hakutaku follows semantic versioning, and stays at 0.x until the tool contract is frozen.
 
-## 0.1.2
+## 0.1.3
+
+0.1.3 is the first release since 0.1.1: it holds everything 0.1.2 was to ship, takes a fixed `hono` in the lock, and moves CI's macOS smoke test to another runner.
 
 ### Security
 
-- This repository's lock takes `cross-spawn` 7.1.2, as 0.1.1 said it would. It fixes GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f, three command or argument injections on Windows in the 7.0.6 that the MCP SDK pulled in. hakutaku was never affected: it runs on Linux and macOS, and imports only the SDK's server, never the stdio client that starts processes. 7.1.2 is inside the SDK's `^7.0.5`, so the published package does not change, and a fresh install already resolved it. `npm audit` reports no vulnerability.
+- This repository's lock takes `cross-spawn` 7.1.2, as 0.1.1 said it would. It fixes GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f, three command or argument injections on Windows in the 7.0.6 that the MCP SDK pulled in. hakutaku was never affected: it runs on Linux and macOS, and imports only the SDK's server, never the stdio client that starts processes. 7.1.2 is inside the SDK's `^7.0.5`, so the published package does not change, and a fresh install already resolved it.
+- This repository's lock takes `hono` 4.13.26. It fixes GHSA-fchq-xxfc-3c5m, a low advisory against the 4.13.19 that the MCP SDK pulled in: hono's AWS Lambda adapters put the `Host` header into the request URL without a check. hakutaku was never affected: neither it nor the SDK loads those adapters. The SDK takes `hono` `^4.11.4`, so the published package does not change, and a fresh install already resolved a fixed release. `npm audit` reports no vulnerability.
 
 ### Changed
 
 - The viewer bundles version 3.1 of the IBM Plex Sans Condensed fonts, from `@ibm/plex-sans-condensed` 3.0.0: the same four Latin-1 files, light, regular, medium and semibold, under the same licence, with new currency and punctuation characters and corrected metrics for N and the letters drawn from it.
 - Development tools move: vitest 5.1.2, Vite 8.4.1 for the test runner, Biome 2.6.9, Playwright 1.65.2 (Chromium 159, as before), `@axe-core/playwright` 4.14.1, `@types/node` 26.6.11, and CI's setup-node action v7.2.0. None of them changes what the build writes: `dist/` is the same but for the fonts above. Biome's `noDescendingSpecificity` is turned off: from 2.6.9 it reports the viewer's focus styles, which come first in the stylesheet on purpose and win on specificity wherever they stand.
-- CI's Python 3.15 leg stays on 3.15.2. 3.15.3 came out on 2026-12-08 and is not yet 14 days old.
+- CI's Python 3.15 leg stays on 3.15.2 for this release.
+- CI's macOS smoke test runs on an Intel runner, `macos-15-intel`, where it ran on `macos-latest`. GitHub's arm64 macOS runners were short, and the release run for 0.1.2 could not get one. The smoke now installs and runs the packed package on darwin-x64, and no longer on darwin-arm64.
+
+## 0.1.2
+
+Tagged, never published: its release run could not get a macOS runner. What it held ships in 0.1.3.
 
 ## 0.1.1
 
