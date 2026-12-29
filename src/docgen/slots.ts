@@ -24,8 +24,8 @@ const KINDS: readonly SlotKind[] = ["summary", "data-flow"];
 
 // A hop of a data flow as the page draws it; rejected hops are not among them.
 export type HopRecord =
-  | { from: Id; to: Id; status: "confirmed"; edge: EdgeKind }
-  | { from: Id; to: Id; status: "inferred" };
+  | { from: Id; to: Id; status: "confirmed"; edge: EdgeKind; note: string }
+  | { from: Id; to: Id; status: "inferred"; note: string };
 
 // A hop the store could not place, by its explanation's file and its place in the list.
 export interface RejectedHop {
@@ -304,7 +304,6 @@ export class Slots {
     hops: readonly Hop[],
   ): { lines: string[]; hops: HopRecord[]; rejected: boolean } {
     const kept: HopRecord[] = [];
-    const notes: string[] = [];
     hops.forEach((hop, i) => {
       const check = checkHop(this.facts, hop);
       if (check.status === "rejected") {
@@ -317,8 +316,7 @@ export class Slots {
         });
         return;
       }
-      kept.push({ from: hop.from, to: hop.to, ...check });
-      notes.push(hop.note);
+      kept.push({ from: hop.from, to: hop.to, ...check, note: hop.note });
     });
     const lines: string[] = [];
     if (kept.length > 0) {
@@ -328,7 +326,7 @@ export class Slots {
           hop.status === "confirmed"
             ? `confirmed by the map, ${EDGE_TEXT[hop.edge]}`
             : "inferred";
-        const note = notes[i] ?? "";
+        const note = hop.note;
         lines.push(
           `${i + 1}. ${this.node(page, hop.from)} to ${this.node(page, hop.to)}: ${label}.${note === "" ? "" : ` ${plainProse(note)}`}`,
         );

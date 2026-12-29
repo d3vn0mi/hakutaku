@@ -155,6 +155,8 @@ it("writes model text only inside the blocks hakutaku opens", (ctx) => {
   for (const path of filesUnder(out)) {
     const text = readFileSync(join(out, path), "utf8");
     expect(text.replace(/\\/g, ""), path).not.toContain("BAD-SENTINEL");
+    // the manifest holds hop notes as JSON data; the block rule is the Markdown pages'
+    if (!path.endsWith(".md")) continue;
     let inBlock = false;
     for (const line of text.split("\n")) {
       if (line === `> ${INFERRED}`) inBlock = true;

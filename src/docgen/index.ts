@@ -4,7 +4,6 @@
 // the tools say. No model call, no network, no git: the store in, files out.
 import type { RepoId } from "../model/index.js";
 import type { Host, ToolError } from "../tools/index.js";
-import { HAKUTAKU_VERSION } from "../version.js";
 import { BRIEF_PATH, briefPage } from "./brief.js";
 import { code, pageLink, text } from "./escape.js";
 import {
@@ -14,7 +13,8 @@ import {
 } from "./explain.js";
 import { type Facts, gatherFacts } from "./facts.js";
 import { flowTargets } from "./flows.js";
-import { JSON_MARKER, markdownFile } from "./marker.js";
+import { MANIFEST_PATH, manifestText } from "./manifest.js";
+import { markdownFile } from "./marker.js";
 import { type Level, levelOf, type PlannedFile } from "./output.js";
 import { lines, type Page } from "./page.js";
 import {
@@ -40,6 +40,7 @@ export {
   type ExplainRead,
   readExplain,
 } from "./explain.js";
+export { MANIFEST_PATH, MANIFEST_SCHEMA } from "./manifest.js";
 export {
   applyOutput,
   BRIEF_PATH,
@@ -62,8 +63,6 @@ export type {
   SlotRecord,
   SlotStatus,
 } from "./slots.js";
-
-export const MANIFEST_SCHEMA = 1;
 
 export interface DocsInput {
   host: Host;
@@ -158,9 +157,31 @@ export function buildDocs(input: DocsInput): DocsOut {
     problems: read.problems,
   });
   files.push({ path: BRIEF_PATH, content: markdownFile(brief.body) });
+  // the index is the one file that names the commit: it is hashed as it would be at any commit
+  const anyCommit = indexPage(
+    { ...facts, builtCommit: "<commit>" },
+    pages,
+    input.kept,
+  );
   files.push({
-    path: "manifest.json",
-    content: manifestText(input, facts.builtCommit, all),
+    path: MANIFEST_PATH,
+    content: manifestText({
+      repo: facts.repo,
+      builtCommit: facts.builtCommit,
+      levels: input.levels,
+      kept: input.kept,
+      pages: all,
+      slots: slots.all(),
+      rejected: slots.rejected(),
+      moved: slots.moved(),
+      orphans: slots.orphans(),
+      problems: read.problems,
+      hashed: files.map((f) =>
+        f.path === anyCommit.path
+          ? { path: f.path, content: markdownFile(anyCommit.body) }
+          : f,
+      ),
+    }),
   });
   return {
     ok: true,
@@ -227,30 +248,4 @@ function indexPage(
     sections,
   );
   return { path: "README.md", title, body, diagrams: [] };
-}
-
-function manifestText(
-  input: DocsInput,
-  builtCommit: string,
-  pages: readonly Page[],
-): string {
-  const manifest = {
-    generator: "hakutaku docs",
-    schema: MANIFEST_SCHEMA,
-    hakutaku: HAKUTAKU_VERSION,
-    repo: input.repo,
-    builtCommit,
-    levels: [...input.levels],
-    pages: pages.map((p) => ({
-      path: p.path,
-      level: levelOf(p.path),
-      title: p.title,
-    })),
-    kept: [...input.kept],
-  };
-  const out = `${JSON.stringify(manifest, null, 2)}\n`;
-  if (!out.startsWith(`{\n  ${JSON_MARKER},\n`)) {
-    throw new Error("the manifest must start with the marker");
-  }
-  return out;
 }

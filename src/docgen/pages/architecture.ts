@@ -1,7 +1,7 @@
 // The architecture level: for leads, clients and reviewers. After reading it they know the parts
 // of the system, how the parts depend on each other, where it starts, where data moves, and where
 // it is fragile.
-import { type Id, type Lang, parseId } from "../../model/index.js";
+import { formatId, type Id, type Lang, parseId } from "../../model/index.js";
 import {
   blindSpots,
   compilerTier,
@@ -32,11 +32,14 @@ export function overviewPage(facts: Facts, slots: Slots): Page {
     .map((c, i) => ({ c, i, w: weight.get(c.path) ?? 0 }))
     .sort((a, b) => b.w - a.w || a.i - b.i)
     .map(({ c }) => c);
+  // nodes are keyed by stable ID, which the manifest gives; the diagram shows only labels
+  const idOf = (path: string): Id =>
+    formatId({ kind: "directory", repo: facts.repo, path });
   const diagram = flowchart({
-    nodes: byWeight.map((c) => ({ key: c.path, label: c.path })),
+    nodes: byWeight.map((c) => ({ key: c.id, label: c.path })),
     edges: dependsOn.map((d) => ({
-      from: d.from,
-      to: d.to,
+      from: idOf(d.from),
+      to: idOf(d.to),
       label: String(d.imports),
     })),
   });

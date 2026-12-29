@@ -1,7 +1,13 @@
 // The technical level: for the engineers who work on the code. One page per component: its
 // files, its neighbourhood, its entry points, its most used definitions with their callers and
 // callees, and examples from the tests that call its core definitions.
-import { comparePaths, MODULE_QUALNAME, parseId } from "../../model/index.js";
+import {
+  comparePaths,
+  formatId,
+  type Id,
+  MODULE_QUALNAME,
+  parseId,
+} from "../../model/index.js";
 import { calleesOf, strongest } from "../../query/calls.js";
 import type { DefInfo, FileInfo } from "../../query/store-index.js";
 import type { CallersAnswer } from "../../tools/index.js";
@@ -151,11 +157,14 @@ function neighbourhood(
       ([a, wa], [b, wb]) => wb - wa || (rank.get(a) ?? 0) - (rank.get(b) ?? 0),
     )
     .map(([p]) => p);
+  // nodes are keyed by stable ID, which the manifest gives; the diagram shows only labels
+  const idOf = (p: string): Id =>
+    formatId({ kind: "directory", repo: facts.repo, path: p });
   const diagram = flowchart({
-    nodes: [c.path, ...others].map((p) => ({ key: p, label: p })),
+    nodes: [c.path, ...others].map((p) => ({ key: idOf(p), label: p })),
     edges: [...out, ...into].map((d) => ({
-      from: d.from,
-      to: d.to,
+      from: idOf(d.from),
+      to: idOf(d.to),
       label: String(d.imports),
     })),
   });

@@ -214,11 +214,13 @@ describe("dataFlowsPage", () => {
         to: "tiny:lib/orbit.ts",
         status: "confirmed",
         edge: "import",
+        note: "Imports *it*.",
       },
       {
         from: "tiny:lib/orbit.ts",
         to: "tiny:py/pkg/util.py",
         status: "inferred",
+        note: "Passes the time.",
       },
     ]);
   });
