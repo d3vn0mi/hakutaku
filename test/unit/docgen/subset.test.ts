@@ -117,6 +117,30 @@ describe("renderSubset", () => {
     expect(render("```js onload=x\nx\n```")).toBe("```\nx\n```");
   });
 
+  it("drops a language a renderer would draw as live content", () => {
+    for (const lang of [
+      "mermaid",
+      "Mermaid",
+      "math",
+      "geojson",
+      "topojson",
+      "stl",
+      "plantuml",
+      "dot",
+    ]) {
+      expect(render(`\`\`\`${lang}\ngraph LR; a-->b\n\`\`\``)).toBe(
+        "```\ngraph LR; a-->b\n```",
+      );
+    }
+    expect(render("```TypeScript\nx\n```")).toBe("```typescript\nx\n```");
+  });
+
+  it("strips a closing run of # from a heading", () => {
+    expect(render("# Title ##")).toBe("#### Title");
+    expect(render("# C#")).toBe("#### C\\#");
+    expect(render("# ###")).toBe("\\# \\#\\#\\#");
+  });
+
   it("lowers headings under the slot's heading", () => {
     expect(render("# Top\n\n## Sub", 3)).toBe("#### Top\n\n##### Sub");
     expect(render("# Deep", 6)).toBe("###### Deep");
@@ -271,9 +295,37 @@ describe("renderSubset on generated input", () => {
     }
   });
 
+  it("renders pathological lines of the size cap quickly", () => {
+    const cap = 64 * 1024;
+    for (const line of [
+      `# ${" ".repeat(cap)}\u2028`,
+      `# x${" ".repeat(cap)}x`,
+      `# x${" ".repeat(cap)}#x`,
+      `- ${" ".repeat(cap)}\u2029`,
+      `${"a ".repeat(cap / 2)}`,
+    ]) {
+      const start = performance.now();
+      renderSubset(line, { headingLevel: 3, link: () => null });
+      expect(performance.now() - start).toBeLessThan(2000);
+    }
+  });
+
   it("renders pathological input of the size cap quickly", () => {
     const cap = 64 * 1024;
-    for (const unit of ["[", "*", "`", "_", "*a ", "[a", "``a`", "![", "<"]) {
+    for (const unit of [
+      "[",
+      "*",
+      "`",
+      "_",
+      "*a ",
+      "[a",
+      "``a`",
+      "![",
+      "<",
+      "@",
+      "a@",
+      "@.",
+    ]) {
       const body = unit.repeat(Math.ceil(cap / unit.length)).slice(0, cap);
       const start = performance.now();
       renderSubset(body, { headingLevel: 3, link: () => null });

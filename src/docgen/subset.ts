@@ -25,14 +25,55 @@ type Block =
 // Controls and bidirectional controls; normalise keeps the line feed and the tab.
 const CONTROL = /[\p{Cc}\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu;
 const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
-const HEADING = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/;
+const HEADING = /^ {0,3}(#{1,6})(?=[ \t]|$)/;
 const ITEM = /^[ \t]*([-*+]|\d{1,9}[.)])[ \t]+(\S.*)$/;
 const EMPTY_ITEM = /^[ \t]*([-*+]|\d{1,9}[.)])[ \t]*$/;
-const LANG = /^[a-z0-9+-]*$/i;
+// The languages a fenced block keeps: names renderers only highlight. Any other info string,
+// such as mermaid, math or geojson, which renderers draw as live content, is dropped.
+const LANGS: ReadonlySet<string> = new Set([
+  "bash",
+  "c",
+  "cpp",
+  "csharp",
+  "css",
+  "diff",
+  "dockerfile",
+  "go",
+  "graphql",
+  "html",
+  "ini",
+  "java",
+  "javascript",
+  "js",
+  "json",
+  "jsx",
+  "kotlin",
+  "lua",
+  "makefile",
+  "markdown",
+  "php",
+  "python",
+  "py",
+  "ruby",
+  "rust",
+  "scala",
+  "sh",
+  "shell",
+  "sql",
+  "swift",
+  "text",
+  "toml",
+  "ts",
+  "tsx",
+  "typescript",
+  "xml",
+  "yaml",
+  "yml",
+]);
 const PUNCT = /^[!-/:-@[-`{-~]$/;
 const WORD = /^[\p{L}\p{N}]$/u;
 // What a GFM renderer turns into a link by itself: a scheme with "//", "www.", or an address.
-const AUTOLINK = /:\/\/|(^|[^\p{L}\p{N}])www\.|\S@\S*\.\S/iu;
+const AUTOLINK = /:\/\/|(^|[^\p{L}\p{N}])www\./iu;
 // The depth of emphasis inside emphasis.
 const MAX_DEPTH = 3;
 
@@ -66,6 +107,7 @@ export function quoted(md: string): string {
 function normalise(body: string): string[] {
   return body
     .replace(/\r\n?/g, "\n")
+    .replace(/[\u2028\u2029]/g, " ")
     .replace(CONTROL, (c) => (c === "\n" || c === "\t" ? c : "\uFFFD"))
     .split("\n");
 }
@@ -88,7 +130,8 @@ function parse(lines: readonly string[]): Block[] {
         i += 1;
       }
       i += 1; // the closing fence, or past the end
-      blocks.push({ kind: "code", lang: LANG.test(info) ? info : "", body });
+      const lang = info.toLowerCase();
+      blocks.push({ kind: "code", lang: LANGS.has(lang) ? lang : "", body });
       open = null;
       continue;
     }
@@ -98,8 +141,9 @@ function parse(lines: readonly string[]): Block[] {
       continue;
     }
     const heading = HEADING.exec(line);
-    const title = heading?.[2]?.replace(/[ \t]+#+$/, "").replace(/^#+$/, "");
-    if (heading !== null && title !== undefined && title.trim() !== "") {
+    const title =
+      heading === null ? "" : headingText(line.slice(heading[0].length));
+    if (heading !== null && title !== "") {
       blocks.push({ kind: "heading", depth: heading[1].length, text: title });
       open = null;
       continue;
@@ -126,6 +170,19 @@ function parse(lines: readonly string[]): Block[] {
     blocks.push(open);
   }
   return blocks;
+}
+
+// A heading's text: trimmed, without a closing run of "#" that follows a space or tab, or that
+// is the whole text. Scanned from the end, so it takes one pass.
+function headingText(rest: string): string {
+  const s = rest.trim();
+  let i = s.length;
+  while (i > 0 && s[i - 1] === "#") i -= 1;
+  if (i === 0) return "";
+  if (i < s.length && (s[i - 1] === " " || s[i - 1] === "\t")) {
+    return s.slice(0, i).trim();
+  }
+  return s;
 }
 
 function blockText(block: Block, opts: SubsetOptions, number: number): string {
@@ -286,7 +343,18 @@ function prose(s: string): string {
   return s
     .split(/(\s+)/)
     .map((word) =>
-      word !== "" && AUTOLINK.test(word) ? code(word) : text(word),
+      word !== "" && (AUTOLINK.test(word) || isAddress(word))
+        ? code(word)
+        : text(word),
     )
     .join("");
+}
+
+// Whether a word holds something like an address: an "@" after its first character, and a "."
+// after that "@" that is not the word's last character. One pass.
+function isAddress(word: string): boolean {
+  const at = word.indexOf("@", 1);
+  if (at < 0) return false;
+  const dot = word.indexOf(".", at + 1);
+  return dot >= 0 && dot < word.length - 1;
 }
