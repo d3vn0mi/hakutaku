@@ -144,6 +144,30 @@ describe("limits.md", () => {
     );
   });
 
+  it("writes a link-shaped path of a blind spot as code, which GFM cannot make a link of", () => {
+    const body = limitsPage(
+      tiny({
+        coverage: {
+          shadowedPython: [
+            {
+              path: "admin@evil.example/json.py",
+              name: "json",
+              by: "root",
+              heldBy: "www.evil.example/json.py",
+            },
+          ],
+        },
+      }),
+    ).body;
+    const line = body.split("\n").find((l) => l.includes("evil")) ?? "";
+    expect(line).toContain("`admin@evil.example/json.py`");
+    expect(line).toContain("`www.evil.example/json.py)`");
+    // outside code, nothing link-shaped is left once the escapes are read
+    expect(plain(line.replace(/`[^`]*`/g, " "))).not.toMatch(
+      /www\.|@evil|:\/\//,
+    );
+  });
+
   it("says when the compiler ran", () => {
     const body = limitsPage(
       tiny({ tiers: { "scip-typescript": "ran", "scip-python": "ran" } }),

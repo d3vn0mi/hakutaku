@@ -73,7 +73,6 @@ const LANGS: ReadonlySet<string> = new Set([
 const PUNCT = /^[!-/:-@[-`{-~]$/;
 const WORD = /^[\p{L}\p{N}]$/u;
 // What a GFM renderer turns into a link by itself: a scheme with "//", "www.", or an address.
-const AUTOLINK = /:\/\/|(^|[^\p{L}\p{N}])www\./iu;
 // The depth of emphasis inside emphasis.
 const MAX_DEPTH = 3;
 
@@ -339,27 +338,7 @@ function emphasisAt(
 }
 
 // Plain text, escaped, with each word a renderer would make a link of written as code.
-// Plain text as the subset writes a paragraph's words: escaped, with every word GFM would turn
-// into a link (a URL, a www. name, an address) written as code, since GFM finds those after
-// escapes are read. For model text outside a paragraph, such as a hop's note.
-export const plainProse = (s: string): string => prose(s);
-
-function prose(s: string): string {
-  return s
-    .split(/(\s+)/)
-    .map((word) =>
-      word !== "" && (AUTOLINK.test(word) || isAddress(word))
-        ? code(word)
-        : text(word),
-    )
-    .join("");
-}
-
-// Whether a word holds something like an address: an "@" after its first character, and a "."
-// after that "@" that is not the word's last character. One pass.
-function isAddress(word: string): boolean {
-  const at = word.indexOf("@", 1);
-  if (at < 0) return false;
-  const dot = word.indexOf(".", at + 1);
-  return dot >= 0 && dot < word.length - 1;
-}
+// Plain text as the subset writes a paragraph's words: text() escapes it, and writes every word
+// GFM would turn into a link as code. For model text outside a paragraph, such as a hop's note.
+export const plainProse = (s: string): string => text(s);
+const prose = plainProse;

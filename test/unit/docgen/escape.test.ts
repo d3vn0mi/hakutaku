@@ -45,6 +45,48 @@ const HOSTILE = [
   "![img](x.png)",
 ];
 
+// A line with its code spans taken out, as CommonMark reads them: a run of n backticks opens a
+// span that the next run of exactly n closes, and a backslash escapes the character after it.
+function withoutSpans(line: string): string {
+  let out = "";
+  let i = 0;
+  while (i < line.length) {
+    if (line[i] === "\\" && i + 1 < line.length) {
+      out += line.slice(i, i + 2);
+      i += 2;
+      continue;
+    }
+    if (line[i] !== "`") {
+      out += line[i];
+      i += 1;
+      continue;
+    }
+    let n = 0;
+    while (line[i + n] === "`") n += 1;
+    let close = -1;
+    for (let j = i + n; j < line.length; ) {
+      if (line[j] !== "`") {
+        j += 1;
+        continue;
+      }
+      let m = 0;
+      while (line[j + m] === "`") m += 1;
+      if (m === n) {
+        close = j;
+        break;
+      }
+      j += m;
+    }
+    if (close === -1) {
+      out += line.slice(i, i + n);
+      i += n;
+    } else {
+      out += " ";
+      i = close + n;
+    }
+  }
+  return out;
+}
 describe("clean", () => {
   it("turns line breaks and controls into one safe line", () => {
     expect(clean("a\nb")).toBe("a b");
@@ -68,8 +110,9 @@ describe("text", () => {
     for (const s of HOSTILE) {
       const out = text(s);
       expect(out).not.toMatch(/\n|\r/);
-      // Every ASCII punctuation character is preceded by a backslash.
-      const bare = out.replace(/\\[!-/:-@[-`{-~]/g, "");
+      // Outside the code spans of link-shaped words, every ASCII punctuation character is
+      // preceded by a backslash.
+      const bare = withoutSpans(out).replace(/\\[!-/:-@[-`{-~]/g, "");
       expect(bare).not.toMatch(/[!-/:-@[-`{-~]/);
     }
   });
@@ -213,5 +256,20 @@ describe("marker", () => {
   it("holds no commit and no version", () => {
     expect(MARKER).not.toMatch(/[0-9a-f]{7,}/);
     expect(MARKER).not.toMatch(/\d+\.\d+\.\d+/);
+  });
+});
+
+describe("text and link-shaped words", () => {
+  it("writes each word GFM would make a link of as code, and escapes the rest", () => {
+    expect(text("see www.evil.example now")).toBe("see `www.evil.example` now");
+    expect(text("mail admin@evil.example.")).toBe("mail `admin@evil.example.`");
+    expect(text("go https://evil.example/x")).toBe(
+      "go `https://evil.example/x`",
+    );
+    expect(text("a.b c@d")).toBe("a\\.b c\\@d");
+  });
+
+  it("keeps a pipe in a link-shaped word out of its code spans, so a table row holds", () => {
+    expect(text("www.a|b.example")).toBe("`www.a`\\|`b.example`");
   });
 });

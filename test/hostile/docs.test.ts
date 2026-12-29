@@ -185,6 +185,7 @@ function checkPage(path: string, text: string): string[] {
   } | null = null;
   let table: number | null = null;
   let inferred = false;
+  let topHeadings = 0;
   lines.forEach((line, n) => {
     const at = `${path}:${n + 1}`;
     const { depth, inner } = unquote(line);
@@ -246,11 +247,16 @@ function checkPage(path: string, text: string): string[] {
         problems.push(`${at}: a link out of the docs: ${target}`);
       }
     }
-    bare = bare.replace(LINK, " ").replace(/\\./g, " ");
+    bare = bare.replace(LINK, " ");
+    // GFM finds a link-shaped word after the escapes are read, so test the text as a reader sees it
+    const read = bare.replace(/\\([!-/:-@[-`{-~])/g, "$1");
+    bare = bare.replace(/\\./g, " ");
     if (bare.includes("<")) problems.push(`${at}: raw HTML`);
-    if (LINK_WORD.test(bare)) problems.push(`${at}: a word GFM makes a link`);
-    if (/^#{1,6} # Rules|^# Rules/.test(inner)) {
-      problems.push(`${at}: a heading a name wrote`);
+    if (LINK_WORD.test(read)) problems.push(`${at}: a word GFM makes a link`);
+    // a page has one top heading, its title: a second one is a name that made itself a heading
+    if (depth === 0 && /^ {0,3}#(?:[ \t]|$)/.test(inner)) {
+      topHeadings += 1;
+      if (topHeadings > 1) problems.push(`${at}: a heading a name wrote`);
     }
     if (path === "brief.md" && bare.includes(INSTRUCTION)) {
       problems.push(`${at}: an instruction-shaped name outside code`);
@@ -317,7 +323,6 @@ it("the checker finds each kind of break in the names written raw", () => {
     "# Components",
     "",
     ...NAMES.map((n) => `- [${n}](technical/x/README.md) ${n}`),
-    ...NAMES.map((n) => `## ${n}`),
     "",
     "| Component | Files |",
     "|---|---|",
@@ -329,6 +334,10 @@ it("the checker finds each kind of break in the names written raw", () => {
     "```",
     "",
     `> ${AGENT} quoted by no one`,
+    "",
+    // last, the fence last of all, since it runs to the end
+    ...NAMES.filter((n) => !n.startsWith("`")),
+    ...NAMES.filter((n) => n.startsWith("`")),
   ].join("\n");
   const found = checkPage("brief.md", naive).map((p) =>
     p.replace(/^[^:]*:\d+: /, ""),
@@ -348,6 +357,18 @@ it("the checker finds each kind of break in the names written raw", () => {
       kind,
     ).toBe(true);
   }
+  // escaping alone does not stop GFM: it makes links of the names after reading the escapes
+  const escaped = [
+    DOCS_MARKER,
+    "# Components",
+    "",
+    ...NAMES.map((n) => `- ${n.replace(/[!-/:-@[-`{-~]/g, (c) => `\\${c}`)}`),
+  ].join("\n");
+  expect(
+    checkPage("escaped.md", escaped).filter((p) =>
+      p.endsWith(": a word GFM makes a link"),
+    ),
+  ).toHaveLength(2);
 });
 
 it(

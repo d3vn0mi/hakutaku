@@ -23,10 +23,35 @@ export function clean(s: string): string {
     .replace(CONTROL, "\uFFFD");
 }
 
+// A word GFM makes a link of, which it finds after escapes are read: one holding a scheme's "://"
+// or a "www." name, or one like an address.
+const AUTOLINK = /:\/\/|(^|[^\p{L}\p{N}])www\./iu;
+
+// Whether a word holds something like an address: an "@" after its first character, and a "."
+// after that "@" that is not the word's last character. One pass.
+function isAddress(word: string): boolean {
+  const at = word.indexOf("@", 1);
+  if (at < 0) return false;
+  const dot = word.indexOf(".", at + 1);
+  return dot >= 0 && dot < word.length - 1;
+}
+
 // Text as Markdown inline text: cleaned, with every ASCII punctuation character
-// backslash-escaped, which CommonMark allows for each of them.
+// backslash-escaped, which CommonMark allows for each of them. A word GFM would make a link of
+// (a URL, a www. name, an address) is written as code instead, since GFM finds those after
+// escapes are read; a pipe in it stays outside the code spans, escaped, so a table row holds.
 export function text(s: string): string {
-  return clean(s).replace(ASCII_PUNCT, (c) => `\\${c}`);
+  return clean(s)
+    .split(/( +)/)
+    .map((word) =>
+      word !== "" && (AUTOLINK.test(word) || isAddress(word))
+        ? word
+            .split("|")
+            .map((part) => (part === "" ? "" : code(part)))
+            .join("\\|")
+        : word.replace(ASCII_PUNCT, (c) => `\\${c}`),
+    )
+    .join("");
 }
 
 function longestRun(s: string, ch: string): number {
