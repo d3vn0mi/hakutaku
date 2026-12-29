@@ -4,7 +4,7 @@
   "hakutaku": "<version>",
   "repo": "observatory",
   "builtCommit": "5f7b72a77e7a",
-  "contentHash": "999fee4df9cf3e0272f2499158919d431c96541522eed8a30858db572c530c23",
+  "contentHash": "3abe696f1d7e10ffd507679a64da01a546458e861eb7f8d75e8c4d1711865ddd",
   "levels": [
     "architecture",
     "technical"
@@ -202,7 +202,64 @@
       "path": "architecture/data-flows.md",
       "level": "architecture",
       "title": "Data flows",
-      "diagrams": []
+      "diagrams": [
+        {
+          "name": "data-flow-sim-src-observatory-ephemeris-cli-py-main-15702fba",
+          "nodes": [
+            {
+              "id": "observatory:sim/src/observatory/ephemeris/cli.py#main",
+              "label": "sim/src/observatory/ephemeris/cli.py#main"
+            },
+            {
+              "id": "observatory:sim/src/observatory/ephemeris/cli.py#print_table",
+              "label": "sim/src/observatory/ephemeris/cli.py#print_table"
+            },
+            {
+              "id": "observatory:sim/src/observatory/ephemeris/service.py#EphemerisService.where",
+              "label": "sim/src/observatory/ephemeris/service.py#EphemerisService.where"
+            },
+            {
+              "id": "observatory:sim/src/observatory/ephemeris/cli.py",
+              "label": "sim/src/observatory/ephemeris/cli.py"
+            },
+            {
+              "id": "observatory:sim/src/observatory/ephemeris/service.py",
+              "label": "sim/src/observatory/ephemeris/service.py"
+            },
+            {
+              "id": "observatory:sim/src/observatory/ephemeris/table.py",
+              "label": "sim/src/observatory/ephemeris/table.py"
+            }
+          ],
+          "edges": [
+            {
+              "from": "observatory:sim/src/observatory/ephemeris/cli.py#main",
+              "to": "observatory:sim/src/observatory/ephemeris/cli.py#print_table",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/ephemeris/cli.py#print_table",
+              "to": "observatory:sim/src/observatory/ephemeris/service.py#EphemerisService.where",
+              "label": "2",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/ephemeris/cli.py",
+              "to": "observatory:sim/src/observatory/ephemeris/service.py",
+              "label": "3",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/ephemeris/service.py#EphemerisService.where",
+              "to": "observatory:sim/src/observatory/ephemeris/table.py",
+              "label": "4",
+              "style": "dashed"
+            }
+          ],
+          "leftOut": 0
+        }
+      ]
     },
     {
       "path": "architecture/quality.md",

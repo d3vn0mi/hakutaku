@@ -274,6 +274,26 @@ describe("dataFlowsPage", () => {
     expect(page.body).toContain("The diagram leaves out the last 3 hops.");
   });
 
+  it("gives the page each flow's diagram, named by its slot's key, as the manifest lists it", () => {
+    const { page } = fresh([hop(MAIN, "tiny:lib/orbit.ts")]);
+    expect(page.diagrams.map((d) => d.name)).toEqual([key]);
+    const [only] = page.diagrams;
+    expect(only?.diagram.nodes.map((n) => n.key)).toEqual([
+      MAIN,
+      "tiny:lib/orbit.ts",
+    ]);
+    expect(only?.diagram.edges).toEqual([
+      expect.objectContaining({
+        from: MAIN,
+        to: "tiny:lib/orbit.ts",
+        label: "1",
+      }),
+    ]);
+    expect(
+      pageOf({ explanations: new Map(), problems: [] }).page.diagrams,
+    ).toEqual([]);
+  });
+
   it("says when there is no entry point to start from", () => {
     const empty = { ...facts, entryPoints: [] };
     const page = dataFlowsPage(

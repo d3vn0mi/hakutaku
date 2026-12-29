@@ -31,6 +31,8 @@ const HASH = /^[0-9a-f]{64}$/;
 const FIELDS: ReadonlySet<string> = new Set(["key", "hash", "target", "hops"]);
 const HOP_FIELDS: ReadonlySet<string> = new Set(["from", "to", "note"]);
 export const MAX_HOPS = 64;
+// The explain files read in one run, in name order; a repository can commit any number.
+export const MAX_EXPLAIN_FILES = 2048;
 export const MAX_NOTE = 280; // characters, once its spaces are collapsed
 const MAX_HOP_ID = 1024;
 // A control or bidirectional formatting character, once a note's white space is collapsed.
@@ -80,10 +82,20 @@ export function readExplain(dir: string): ExplainRead {
   }
   const explanations = new Map<string, Explanation>();
   const problems: ExplainProblem[] = [];
-  for (const name of names.sort(comparePaths)) {
-    if (!name.endsWith(".md")) continue;
+  const candidates = names.filter((n) => n.endsWith(".md")).sort(comparePaths);
+  let taken = 0;
+  for (const [i, name] of candidates.entries()) {
     const path = join(dir, name);
     if (lstatSync(path).isDirectory()) continue;
+    if (taken === MAX_EXPLAIN_FILES) {
+      const rest = candidates.length - i - 1;
+      problems.push({
+        file: name,
+        reason: `past the first ${MAX_EXPLAIN_FILES} files, so it and the ${rest} after it are not read`,
+      });
+      break;
+    }
+    taken += 1;
     const read = readOne(path);
     const out = typeof read === "string" ? read : parseExplain(name, read);
     if (typeof out === "string") problems.push({ file: name, reason: out });

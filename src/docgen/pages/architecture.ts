@@ -17,7 +17,7 @@ import type { Facts } from "../facts.js";
 import { flowFiles, flowTargets } from "../flows.js";
 import { flowchart } from "../mermaid.js";
 import { count, lines, type Page, table } from "../page.js";
-import type { Slots } from "../slots.js";
+import { type Slots, slotKey } from "../slots.js";
 
 export function overviewPage(facts: Facts, slots: Slots): Page {
   const { tallies, components, dependsOn } = facts;
@@ -372,10 +372,12 @@ export function dataFlowsPage(facts: Facts, slots: Slots): Page {
           }),
         ],
   );
-  return {
-    path: page,
-    title: "Data flows",
-    body,
-    diagrams: [],
-  };
+  // each flow's diagram, named by its slot's key, as the manifest's slots name it
+  const diagrams = targets.flatMap((target) => {
+    const diagram = slots.diagramOf("data-flow", target);
+    return diagram === undefined
+      ? []
+      : [{ name: slotKey("data-flow", target), diagram }];
+  });
+  return { path: page, title: "Data flows", body, diagrams };
 }

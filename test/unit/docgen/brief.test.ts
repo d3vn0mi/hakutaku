@@ -24,6 +24,8 @@ const input = (over: Partial<BriefInput>): BriefInput => ({
   rejected: [],
   orphans: [],
   problems: [],
+  moved: [],
+  where: null,
   ...over,
 });
 
@@ -157,5 +159,54 @@ describe("buildDocs", () => {
     expect(both).toContain("7 explanations to write: 7 missing, 0 stale.");
     expect(run(["architecture"])).toBe(both);
     expect(run(["technical"])).toBe(both);
+  });
+});
+
+describe("briefPage, what it points an agent to", () => {
+  it("names the file a moved explanation is in, for the agent to read before writing the new one", () => {
+    const page = briefPage(
+      input({
+        slots: [slot({ status: "stale" })],
+        moved: [
+          {
+            file: "summary-old-11111111.md",
+            from: "tiny:old/",
+            to: "summary-lib-00000000",
+          },
+        ],
+      }),
+    );
+    expect(page.body).toContain(
+      'it was written for `"tiny:old/"`, since renamed, and is in `"explain/summary-old-11111111.md"`',
+    );
+  });
+
+  it("gives each file from the repository's root when the docs are in the checkout", () => {
+    const page = briefPage(
+      input({ slots: [slot({})], where: "docs/hakutaku" }),
+    );
+    expect(page.body).toContain(
+      "- File: `docs/hakutaku/explain/summary-lib-00000000.md`",
+    );
+    expect(page.body).toContain(
+      "`docs/hakutaku/explain/<key>.md`, a path from the repository's root",
+    );
+    expect(briefPage(input({ slots: [slot({})] })).body).toContain(
+      "`explain/<key>.md` next to this brief",
+    );
+  });
+
+  it("lists at most 50 orphans, refused files or hops a section, and counts the rest", () => {
+    const orphans = Array.from({ length: 60 }, (_, i) => ({
+      file: `summary-x-${String(i).padStart(8, "0")}.md`,
+      target: null,
+    }));
+    const body = briefPage(input({ orphans })).body;
+    expect(
+      body.split("\n").filter((l) => l.startsWith('- `"explain/')).length,
+    ).toBe(50);
+    expect(body).toContain(
+      "- and 10 more, which the summary of `hakutaku docs` names.",
+    );
   });
 });

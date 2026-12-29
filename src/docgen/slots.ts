@@ -14,7 +14,7 @@ import { code, linkBetween } from "./escape.js";
 import type { ExplainRead, Explanation, Hop } from "./explain.js";
 import type { Facts } from "./facts.js";
 import { checkHop, DRAWN_HOPS, type EdgeKind } from "./flows.js";
-import { flowchart } from "./mermaid.js";
+import { type Diagram, flowchart } from "./mermaid.js";
 import { BRIEF_PATH } from "./output.js";
 import { slugBase } from "./slug.js";
 import { plainProse, quoted, renderSubset } from "./subset.js";
@@ -107,6 +107,7 @@ export class Slots {
   private readonly movedList: MovedExplanation[] = [];
   private readonly orphanList: OrphanExplanation[] = [];
   private readonly rejectedList: RejectedHop[] = [];
+  private readonly flowDiagrams = new Map<string, Diagram>();
 
   constructor(
     private readonly facts: Facts,
@@ -238,6 +239,11 @@ export class Slots {
     return this.renames;
   }
 
+  // The diagram a rendered data-flow slot drew, if its explanation placed a hop.
+  diagramOf(kind: SlotKind, target: Id): Diagram | undefined {
+    return this.flowDiagrams.get(slotKey(kind, target));
+  }
+
   // Every slot rendered so far, in page order.
   all(): readonly SlotRecord[] {
     return this.records;
@@ -279,6 +285,7 @@ export class Slots {
       status,
       ...(flow === undefined ? {} : { hops: flow.hops }),
     });
+    if (flow?.diagram !== undefined) this.flowDiagrams.set(key, flow.diagram);
     if (found === undefined) {
       return [
         `*No explanation is written for this yet: ${linkBetween("the brief", page, BRIEF_PATH)} asks an agent for it, in \`explain/${key}.md\` against the source hash \`${hash}\`.*`,
@@ -303,7 +310,12 @@ export class Slots {
     page: string,
     file: string,
     hops: readonly Hop[],
-  ): { lines: string[]; hops: HopRecord[]; rejected: boolean } {
+  ): {
+    lines: string[];
+    hops: HopRecord[];
+    rejected: boolean;
+    diagram?: Diagram;
+  } {
     const kept: HopRecord[] = [];
     hops.forEach((hop, i) => {
       const check = checkHop(this.facts, hop);
@@ -342,6 +354,7 @@ export class Slots {
           : `${left} hops are left out: they name something the map does not hold.`,
       );
     }
+    let drawnDiagram: Diagram | undefined;
     if (kept.length > 0) {
       const drawn = kept.slice(0, DRAWN_HOPS);
       const diagram = flowchart(
@@ -360,6 +373,7 @@ export class Slots {
         "LR",
         2 * DRAWN_HOPS,
       );
+      drawnDiagram = diagram;
       lines.push("", diagram.block);
       const undrawn = kept.length - drawn.length;
       if (undrawn > 0) {
@@ -371,7 +385,12 @@ export class Slots {
         );
       }
     }
-    return { lines, hops: kept, rejected: left > 0 };
+    return {
+      lines,
+      hops: kept,
+      rejected: left > 0,
+      ...(drawnDiagram === undefined ? {} : { diagram: drawnDiagram }),
+    };
   }
 
   // A node of a flow, as a link to its page when it has one.

@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import {
   MAX_EXPLAIN_BYTES,
+  MAX_EXPLAIN_FILES,
   MAX_HOPS,
   MAX_NOTE,
 } from "../../../src/docgen/explain.js";
@@ -69,7 +70,11 @@ it("states the paths and caps the code holds", () => {
   expect(sectionOf("Running it")).toContain(`\`${DEFAULT_OUT}\``);
   expect(sectionOf("What it writes")).toContain(`  ${BRIEF_PATH} `);
   expect(sectionOf("What it writes")).toContain(`  ${EXPLAIN_DIR}/ `);
-  expect(flat).toContain(`A diagram draws at most ${DIAGRAM_CAP} nodes`);
+  expect(flat).toContain(`diagram draw at most ${DIAGRAM_CAP} nodes`);
+  expect(flat).toContain(
+    `a data flow draws its first ${DRAWN_HOPS} steps, so at most ${2 * DRAWN_HOPS} nodes`,
+  );
+  expect(flat).toContain(`reads at most ${MAX_EXPLAIN_FILES} explain files`);
   expect(flat).toContain(`draws the first ${DRAWN_HOPS} in a diagram`);
   expect(flat).toContain(`a note of at most ${MAX_NOTE} characters`);
   expect(flat).toContain(`a flow has at most ${MAX_HOPS} hops`);

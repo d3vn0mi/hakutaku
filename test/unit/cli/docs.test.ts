@@ -161,6 +161,17 @@ it("refuses an unmarked file, then with --force goes on and leaves it alone", as
   expect(forced.c.out).toMatch(/left alone.*notes\.md/s);
 });
 
+it("names each explain file in the brief from the repository's root", async () => {
+  expect(await main(["docs", "tiny"], capture().io)).toBe(0);
+  const brief = readFileSync(join(docsDir(), "brief.md"), "utf8");
+  expect(brief).toContain(
+    "`docs/hakutaku/explain/<key>.md`, a path from the repository's root",
+  );
+  expect(brief).toMatch(
+    /- File: `docs\/hakutaku\/explain\/summary-[a-z0-9-]+\.md`/,
+  );
+});
+
 it("refuses an unmarked file where it writes a page, even with --force, and writes nothing", async () => {
   mkdirSync(docsDir(), { recursive: true });
   writeFileSync(join(docsDir(), "README.md"), "hand-written\n");

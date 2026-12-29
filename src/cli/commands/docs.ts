@@ -2,7 +2,7 @@
 // Writes the repo's documentation, from its store as it is, into docs/hakutaku/ in its checkout,
 // or into --out, and prints a short summary. Exit codes: 0 written, 1 failed (the message on
 // stderr), 2 a usage error.
-import { join } from "node:path";
+import { isAbsolute, join, relative, sep } from "node:path";
 import { parseArgs } from "node:util";
 import {
   applyOutput,
@@ -25,6 +25,21 @@ import {
 } from "../../registry/index.js";
 import { errorDetail, printable } from "../table.js";
 import type { CliIO, Command } from "./index.js";
+
+// The output directory from the checkout's root, with "/" between segments, for the brief; null
+// when it is the root itself or outside the checkout, where the brief names files from itself.
+function fromRoot(source: string, dir: string): string | null {
+  const rel = relative(source, dir);
+  if (
+    rel === "" ||
+    isAbsolute(rel) ||
+    rel === ".." ||
+    rel.startsWith(`..${sep}`)
+  ) {
+    return null;
+  }
+  return rel.split(sep).join("/");
+}
 
 const USAGE =
   "usage: hakutaku docs <id> [--out <dir>] [--level both|technical|architecture] [--force]\n";
@@ -100,6 +115,7 @@ async function run(argv: string[], io: CliIO): Promise<number> {
       levels,
       kept: state.kept(levels),
       explain: readExplain(join(dir, EXPLAIN_DIR)),
+      where: fromRoot(entry.source, dir),
       onInternalError: (err) =>
         io.stderr(`hakutaku docs: internal error: ${errorDetail(err)}\n`),
     });

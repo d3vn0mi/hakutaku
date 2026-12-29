@@ -13,6 +13,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import {
   type ExplainRead,
   MAX_EXPLAIN_BYTES,
+  MAX_EXPLAIN_FILES,
   NO_EXPLANATIONS,
   parseExplain,
   readExplain,
@@ -186,6 +187,22 @@ describe("readExplain", () => {
         reason: `larger than ${MAX_EXPLAIN_BYTES} bytes`,
       },
       { file: "summary-link-00000000.md", reason: "a symbolic link" },
+    ]);
+  });
+
+  it("reads at most MAX_EXPLAIN_FILES files, in name order, and names the rest as one problem", () => {
+    const dir = tempDir();
+    for (let i = 0; i < MAX_EXPLAIN_FILES + 3; i += 1) {
+      const key = `summary-x-${String(i).padStart(8, "0")}`;
+      writeFileSync(join(dir, `${key}.md`), file(key, HASH, "x"));
+    }
+    const read = readExplain(dir);
+    expect(read.explanations.size).toBe(MAX_EXPLAIN_FILES);
+    expect(read.problems).toEqual([
+      {
+        file: `summary-x-${String(MAX_EXPLAIN_FILES).padStart(8, "0")}.md`,
+        reason: `past the first ${MAX_EXPLAIN_FILES} files, so it and the 2 after it are not read`,
+      },
     ]);
   });
 

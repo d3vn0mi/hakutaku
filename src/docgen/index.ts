@@ -75,6 +75,9 @@ export interface DocsInput {
   levels: readonly Level[];
   kept: readonly string[]; // marked pages of other levels, left in place
   explain?: ExplainRead; // the explain/ files, none when left out
+  // the output directory from the repository's root, for the brief; null or left out when it is
+  // not inside the checkout
+  where?: string | null;
   onInternalError: (err: unknown) => void;
 }
 
@@ -151,6 +154,8 @@ export function buildDocs(input: DocsInput): DocsOut {
     rejected: slots.rejected(),
     orphans: slots.orphans(),
     problems: read.problems,
+    moved: slots.moved(),
+    where: input.where ?? null,
   });
   files.push({ path: BRIEF_PATH, content: markdownFile(brief.body) });
   // the index is the one file that names the commit: it is hashed as it would be at any commit
