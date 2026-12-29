@@ -5,7 +5,7 @@
 
 ## Summary
 
-*No explanation is written for this yet. An agent writes it to `explain/summary-web-src-testing-444d11bc.md`, against the source hash `52ecd36546cef2046d2fa8a1d6ab63694ef4d7936de4e4f514068409a34aa992`.*
+*No explanation is written for this yet: [the brief](../../brief.md) asks an agent for it, in `explain/summary-web-src-testing-444d11bc.md` against the source hash `52ecd36546cef2046d2fa8a1d6ab63694ef4d7936de4e4f514068409a34aa992`.*
 
 ## Neighbourhood
 

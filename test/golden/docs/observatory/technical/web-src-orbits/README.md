@@ -5,7 +5,7 @@
 
 ## Summary
 
-*No explanation is written for this yet. An agent writes it to `explain/summary-web-src-orbits-55649ccc.md`, against the source hash `693012210d4dc8705afcf10012f294f4f8d2c9d1a389e227eac7ecd2f3b602c0`.*
+*No explanation is written for this yet: [the brief](../../brief.md) asks an agent for it, in `explain/summary-web-src-orbits-55649ccc.md` against the source hash `693012210d4dc8705afcf10012f294f4f8d2c9d1a389e227eac7ecd2f3b602c0`.*
 
 ## Neighbourhood
 

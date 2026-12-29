@@ -5,7 +5,7 @@
 
 ## Summary
 
-*No explanation is written for this yet. An agent writes it to `explain/summary-sim-src-observatory-ephemeris-b14dad40.md`, against the source hash `54ca56fde0ee5efd3ffdd73c68ebd9fdb1a0bff2f239bd1d43520c77d358b78a`.*
+*No explanation is written for this yet: [the brief](../../brief.md) asks an agent for it, in `explain/summary-sim-src-observatory-ephemeris-b14dad40.md` against the source hash `54ca56fde0ee5efd3ffdd73c68ebd9fdb1a0bff2f239bd1d43520c77d358b78a`.*
 
 ## Neighbourhood
 

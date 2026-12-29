@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import {
   applyOutput,
+  BRIEF_PATH,
   buildDocs,
   EXPLAIN_DIR,
   LEVELS,
@@ -128,7 +129,7 @@ async function run(argv: string[], io: CliIO): Promise<number> {
       if (level === null || levels.includes(level)) counted[slot.status] += 1;
     }
     lines.push(
-      `explanations: ${counted.fresh} fresh, ${counted.stale} stale, ${counted.missing} missing`,
+      `explanations: ${counted.fresh} fresh, ${counted.stale} stale, ${counted.missing} missing; the brief for an agent is ${shownPath(join(dir, BRIEF_PATH), cwd)}`,
     );
     for (const moved of built.moved) {
       lines.push(

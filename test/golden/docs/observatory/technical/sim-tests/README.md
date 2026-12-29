@@ -5,7 +5,7 @@
 
 ## Summary
 
-*No explanation is written for this yet. An agent writes it to `explain/summary-sim-tests-e650d6f2.md`, against the source hash `d26e45841da55ee9eefc215c9827acf9c4aa49f275b1f93df27b39cf427a9c44`.*
+*No explanation is written for this yet: [the brief](../../brief.md) asks an agent for it, in `explain/summary-sim-tests-e650d6f2.md` against the source hash `d26e45841da55ee9eefc215c9827acf9c4aa49f275b1f93df27b39cf427a9c44`.*
 
 ## Neighbourhood
 

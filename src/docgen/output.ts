@@ -25,6 +25,8 @@ export type Level = "architecture" | "technical";
 export const LEVELS: readonly Level[] = ["architecture", "technical"];
 
 export const EXPLAIN_DIR = "explain";
+// The brief for an agent, written whatever the levels.
+export const BRIEF_PATH = "brief.md";
 export const DEFAULT_OUT = "docs/hakutaku";
 
 // A refusal the person can act on: printed as it is, with exit code 1.

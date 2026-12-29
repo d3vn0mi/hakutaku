@@ -5,7 +5,7 @@
 
 ## Summary
 
-*No explanation is written for this yet. An agent writes it to `explain/summary-sim-src-observatory-catalog-cb17adce.md`, against the source hash `1d435ef72d5fc2a6556c9534158138f51f3957e73dbd259daf7a6db099877349`.*
+*No explanation is written for this yet: [the brief](../../brief.md) asks an agent for it, in `explain/summary-sim-src-observatory-catalog-cb17adce.md` against the source hash `1d435ef72d5fc2a6556c9534158138f51f3957e73dbd259daf7a6db099877349`.*
 
 ## Neighbourhood
 

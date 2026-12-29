@@ -5,7 +5,7 @@
 
 ## Summary
 
-*No explanation is written for this yet. An agent writes it to `explain/summary-sim-src-observatory-tools-d0553989.md`, against the source hash `b2c9690f581f466ce21955fcbe4747271d3594c9f6c62ecb3a89a4846f75e988`.*
+*No explanation is written for this yet: [the brief](../../brief.md) asks an agent for it, in `explain/summary-sim-src-observatory-tools-d0553989.md` against the source hash `b2c9690f581f466ce21955fcbe4747271d3594c9f6c62ecb3a89a4846f75e988`.*
 
 ## Neighbourhood
 

@@ -5,7 +5,7 @@
 
 ## Summary
 
-*No explanation is written for this yet. An agent writes it to `explain/summary-web-src-cli-f069cf7e.md`, against the source hash `662999d8ed5d8ecd7b2ebb1e49cdd20e38171652620d76d9be8de27552a110c9`.*
+*No explanation is written for this yet: [the brief](../../brief.md) asks an agent for it, in `explain/summary-web-src-cli-f069cf7e.md` against the source hash `662999d8ed5d8ecd7b2ebb1e49cdd20e38171652620d76d9be8de27552a110c9`.*
 
 ## Neighbourhood
 

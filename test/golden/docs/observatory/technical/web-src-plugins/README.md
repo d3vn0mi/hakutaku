@@ -5,7 +5,7 @@
 
 ## Summary
 
-*No explanation is written for this yet. An agent writes it to `explain/summary-web-src-plugins-2558b378.md`, against the source hash `1f726301cd59a698b044a94ab041538aa707a13b0d58ac64ae98f203a21e9675`.*
+*No explanation is written for this yet: [the brief](../../brief.md) asks an agent for it, in `explain/summary-web-src-plugins-2558b378.md` against the source hash `1f726301cd59a698b044a94ab041538aa707a13b0d58ac64ae98f203a21e9675`.*
 
 ## Neighbourhood
 

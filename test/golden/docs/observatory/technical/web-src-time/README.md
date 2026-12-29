@@ -5,7 +5,7 @@
 
 ## Summary
 
-*No explanation is written for this yet. An agent writes it to `explain/summary-web-src-time-6a80da13.md`, against the source hash `3c0f2bb30ec67880fcc8833b4f33da3df792488f670abcf57c51510f57c5343b`.*
+*No explanation is written for this yet: [the brief](../../brief.md) asks an agent for it, in `explain/summary-web-src-time-6a80da13.md` against the source hash `3c0f2bb30ec67880fcc8833b4f33da3df792488f670abcf57c51510f57c5343b`.*
 
 ## Neighbourhood
 

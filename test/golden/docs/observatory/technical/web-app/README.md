@@ -5,7 +5,7 @@
 
 ## Summary
 
-*No explanation is written for this yet. An agent writes it to `explain/summary-web-app-49116f61.md`, against the source hash `f6051e7246f10d20bb1c0f94ee065c3db7350ed292deea2dcd245b1e1d9b455c`.*
+*No explanation is written for this yet: [the brief](../../brief.md) asks an agent for it, in `explain/summary-web-app-49116f61.md` against the source hash `f6051e7246f10d20bb1c0f94ee065c3db7350ed292deea2dcd245b1e1d9b455c`.*
 
 ## Neighbourhood
 

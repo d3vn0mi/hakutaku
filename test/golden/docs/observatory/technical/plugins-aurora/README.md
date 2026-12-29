@@ -5,7 +5,7 @@
 
 ## Summary
 
-*No explanation is written for this yet. An agent writes it to `explain/summary-plugins-aurora-bb79dfae.md`, against the source hash `478f757a6360361a7bebe6773aad771ccdb043b4371752e868a21fc181cc9908`.*
+*No explanation is written for this yet: [the brief](../../brief.md) asks an agent for it, in `explain/summary-plugins-aurora-bb79dfae.md` against the source hash `478f757a6360361a7bebe6773aad771ccdb043b4371752e868a21fc181cc9908`.*
 
 ## Neighbourhood
 

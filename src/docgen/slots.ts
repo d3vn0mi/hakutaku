@@ -15,6 +15,7 @@ import type { ExplainRead, Explanation, Hop } from "./explain.js";
 import type { Facts } from "./facts.js";
 import { checkHop, DRAWN_HOPS, type EdgeKind } from "./flows.js";
 import { flowchart } from "./mermaid.js";
+import { BRIEF_PATH } from "./output.js";
 import { slugBase } from "./slug.js";
 import { plainProse, quoted, renderSubset } from "./subset.js";
 
@@ -279,7 +280,7 @@ export class Slots {
     });
     if (found === undefined) {
       return [
-        `*No explanation is written for this yet. An agent writes it to \`explain/${key}.md\`, against the source hash \`${hash}\`.*`,
+        `*No explanation is written for this yet: ${linkBetween("the brief", page, BRIEF_PATH)} asks an agent for it, in \`explain/${key}.md\` against the source hash \`${hash}\`.*`,
         "",
       ];
     }

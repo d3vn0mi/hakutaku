@@ -5,6 +5,7 @@
 import type { RepoId } from "../model/index.js";
 import type { Host, ToolError } from "../tools/index.js";
 import { HAKUTAKU_VERSION } from "../version.js";
+import { BRIEF_PATH, briefPage } from "./brief.js";
 import { code, pageLink, text } from "./escape.js";
 import {
   type ExplainProblem,
@@ -41,6 +42,7 @@ export {
 } from "./explain.js";
 export {
   applyOutput,
+  BRIEF_PATH,
   DEFAULT_OUT,
   EXPLAIN_DIR,
   LEVELS,
@@ -147,6 +149,15 @@ export function buildDocs(input: DocsInput): DocsOut {
     path: p.path,
     content: markdownFile(p.body),
   }));
+  // the brief covers the slots of both levels, so its bytes do not depend on the levels written
+  const brief = briefPage({
+    repo: facts.repo,
+    slots: slots.all(),
+    rejected: slots.rejected(),
+    orphans: slots.orphans(),
+    problems: read.problems,
+  });
+  files.push({ path: BRIEF_PATH, content: markdownFile(brief.body) });
   files.push({
     path: "manifest.json",
     content: manifestText(input, facts.builtCommit, all),
@@ -211,7 +222,7 @@ function indexPage(
   const body = lines(
     `# ${text(title)}`,
     "",
-    `Written by hakutaku from its map of commit ${code(facts.builtCommit)}. The facts on these pages come from that map. A section marked as inferred was written by a model from the code, and should be checked.`,
+    `Written by hakutaku from its map of commit ${code(facts.builtCommit)}. The facts on these pages come from that map. A section marked as inferred was written by a model from the code, and should be checked; ${pageLink("the brief", BRIEF_PATH)} asks an agent for the sections still to write.`,
     "",
     sections,
   );
