@@ -1,9 +1,11 @@
 // The output directory of hakutaku docs: where it is, what is in it, and how a run's files go
-// into it. hakutaku overwrites or deletes only files that carry its marker. Any other file,
-// outside explain/, stops the run with an error naming it; with --force the run goes on and
-// still leaves every such file alone. explain/ holds the agent's files, which hakutaku reads
-// elsewhere and never writes. A symlink anywhere in the directory, or on the way to the default
-// one, is refused. A run of one level deletes stale marked files of that level only.
+// into it. hakutaku overwrites or deletes only files that carry its marker, and deletes only
+// those at a path of its own layout. Any other file, outside explain/, stops the run with an
+// error naming it; with --force the run goes on and still leaves every such file alone, but a
+// file hakutaku did not write where it would write a page stops the run even then. explain/
+// holds the agent's files, which hakutaku reads elsewhere and never writes. A symlink anywhere in
+// the directory, explain/ included, or on the way to the default one, is refused. A run of one
+// level deletes stale marked files of that level only.
 import {
   closeSync,
   lstatSync,
@@ -28,6 +30,34 @@ export const EXPLAIN_DIR = "explain";
 // The brief for an agent, written whatever the levels.
 export const BRIEF_PATH = "brief.md";
 export const DEFAULT_OUT = "docs/hakutaku";
+export const MANIFEST_PATH = "manifest.json";
+
+// The pages every run of their level writes, whatever the repository.
+export const FIXED_PAGES: readonly string[] = [
+  "README.md",
+  "architecture/overview.md",
+  "architecture/entry-points.md",
+  "architecture/data-flows.md",
+  "architecture/quality.md",
+  "architecture/limits.md",
+  "usage/README.md",
+];
+// A component page's directory name, as slug.ts makes it.
+const SLUG = /^[a-z0-9_]+(?:-{1,2}[a-z0-9_]+)*$/;
+
+// Whether a path is one hakutaku docs could write: a fixed page, a component page, the brief or
+// the manifest. Only such a marked file is deleted or kept; any other is left alone.
+export function inLayout(path: string): boolean {
+  if (FIXED_PAGES.includes(path) || path === BRIEF_PATH) return true;
+  if (path === MANIFEST_PATH) return true;
+  const parts = path.split("/");
+  return (
+    parts.length === 3 &&
+    parts[0] === "technical" &&
+    SLUG.test(parts[1] ?? "") &&
+    parts[2] === "README.md"
+  );
+}
 
 // A refusal the person can act on: printed as it is, with exit code 1.
 export class OutputError extends Error {}
@@ -132,26 +162,27 @@ export function scanOutput(dir: string): OutputState {
     kept: (levels) =>
       marked.filter((p) => {
         const level = levelOf(p);
-        return level !== null && !levels.includes(level);
+        return inLayout(p) && level !== null && !levels.includes(level);
       }),
   };
 }
 
 // explain/ is the agent's: hakutaku reads it and never writes it. But the brief sends an agent
-// to write there, so nothing in it may lead elsewhere: a symlink, or anything but a regular file
-// or a directory, stops the run.
-function checkExplain(dir: string): void {
+// to write there, so nothing in it, at any depth, may lead elsewhere: a symlink, or anything but
+// a regular file or a directory, stops the run.
+function checkExplain(dir: string, rel = EXPLAIN_DIR): void {
   for (const name of readdirSync(dir).sort(comparePaths)) {
-    const st = lstatSync(join(dir, name));
+    const abs = join(dir, name);
+    const path = `${rel}/${name}`;
+    const st = lstatSync(abs);
     if (st.isSymbolicLink()) {
       throw new OutputError(
-        `${EXPLAIN_DIR}/${name} is a symlink; hakutaku docs will not send an agent to write through it. Remove it`,
+        `${path} is a symlink; hakutaku docs will not send an agent to write through it. Remove it`,
       );
     }
-    if (!st.isFile() && !st.isDirectory()) {
-      throw new OutputError(
-        `${EXPLAIN_DIR}/${name} is not a regular file; remove it`,
-      );
+    if (st.isDirectory()) checkExplain(abs, path);
+    else if (!st.isFile()) {
+      throw new OutputError(`${path} is not a regular file; remove it`);
     }
   }
 }
@@ -206,10 +237,60 @@ function listed(paths: string[]): string {
     : shown;
 }
 
+// Each refusal of a planned path, found before anything is written: a directory on its way that
+// is not one, or the path itself, read where it stands (so a file system that ignores case reads
+// the file it would really write), as anything but a regular file with the marker.
+function preflight(dir: string, files: readonly PlannedFile[]): void {
+  const checked = new Set<string>();
+  for (const f of files) {
+    const parts = f.path.split("/");
+    for (let i = 1; i < parts.length; i += 1) {
+      const rel = parts.slice(0, i).join("/");
+      if (checked.has(rel)) continue;
+      checked.add(rel);
+      const st = lstatOrNull(join(dir, ...parts.slice(0, i)));
+      if (st !== null && (st.isSymbolicLink() || !st.isDirectory())) {
+        throw new OutputError(
+          `${rel} in the output directory is not a directory, and hakutaku docs writes ${f.path} inside it. Move it, or choose another --out`,
+        );
+      }
+    }
+    const abs = join(dir, ...parts);
+    const st = lstatOrNull(abs);
+    if (st === null) continue;
+    if (st.isSymbolicLink() || !st.isFile()) {
+      throw new OutputError(
+        `${f.path} in the output directory is not a regular file, and hakutaku docs writes a file there. Move it, or choose another --out`,
+      );
+    }
+    if (!hasMarker(startOf(abs))) {
+      throw new OutputError(
+        f.path === BRIEF_PATH
+          ? `${BRIEF_PATH} in the output directory was not written by hakutaku, and an agent would read it as the brief. Remove it; --force does not leave it in place`
+          : `${f.path} in the output directory was not written by hakutaku, and hakutaku docs writes a page there. Move it, or choose another --out; --force does not leave it in place`,
+      );
+    }
+  }
+}
+
+// A file system error while writing, as a refusal the person can act on.
+function attempt<T>(what: string, path: string, act: () => T): T {
+  try {
+    return act();
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code ?? "an error";
+    throw new OutputError(
+      `could not ${what} ${path} (${code}); the run stopped`,
+    );
+  }
+}
+
 // Puts a run's files in place. Refuses, before anything is written, when an unmarked file sits
-// outside explain/, unless force. Writes each planned file whose content changed, deletes each
-// marked file the run no longer writes when its level is one this run writes (or it has none),
-// then removes the directories that deleting left empty.
+// outside explain/, unless force, and whatever force says when a planned path is taken by
+// anything but a marked regular file. Removes a stale brief first and writes the new one last,
+// so a run that fails leaves no brief to mislead an agent. Writes each planned file whose content
+// changed, deletes each marked file of its own layout the run no longer writes when its level is
+// one this run writes (or it has none), then removes the directories that deleting left empty.
 export function applyOutput(
   dir: string,
   state: OutputState,
@@ -224,18 +305,12 @@ export function applyOutput(
       throw new RangeError(`not a relative docs path: ${f.path}`);
     }
   }
-  // the brief is what an agent reads, so no file hakutaku did not write may stand in its place
-  if (state.unmarked.includes(BRIEF_PATH)) {
-    throw new OutputError(
-      `${BRIEF_PATH} in the output directory was not written by hakutaku, and an agent would read it as the brief. Remove it; --force does not leave it in place`,
-    );
-  }
+  preflight(dir, files);
   if (state.unmarked.length > 0 && !opts.force) {
     throw new OutputError(
       `the output directory holds files hakutaku did not write: ${listed(state.unmarked)}. Move them, choose another --out, or pass --force to leave them alone and write the rest`,
     );
   }
-  const unmarked = new Set(state.unmarked);
   const planned = new Set(files.map((f) => f.path));
   const result: ApplyResult = {
     written: [],
@@ -243,25 +318,43 @@ export function applyOutput(
     deleted: [],
     skipped: [...state.unmarked],
   };
-  mkdirSync(dir, { recursive: true });
-  for (const f of [...files].sort((a, b) => comparePaths(a.path, b.path))) {
-    if (unmarked.has(f.path)) continue;
+  attempt("create", "the output directory", () =>
+    mkdirSync(dir, { recursive: true }),
+  );
+  const same = (f: PlannedFile, abs: string): boolean =>
+    lstatOrNull(abs)?.isFile() === true &&
+    readFileSync(abs, "utf8") === f.content;
+  const brief = files.find((f) => f.path === BRIEF_PATH);
+  const briefAbs = join(dir, BRIEF_PATH);
+  const briefSame = brief !== undefined && same(brief, briefAbs);
+  if (!briefSame && lstatOrNull(briefAbs) !== null) {
+    attempt("remove", BRIEF_PATH, () => unlinkSync(briefAbs));
+  }
+  const ordered = [...files].sort(
+    (a, b) =>
+      Number(a.path === BRIEF_PATH) - Number(b.path === BRIEF_PATH) ||
+      comparePaths(a.path, b.path),
+  );
+  for (const f of ordered) {
     const abs = join(dir, ...f.path.split("/"));
-    const st = lstatOrNull(abs);
-    if (st?.isFile() && readFileSync(abs, "utf8") === f.content) {
+    if (f === brief ? briefSame : same(f, abs)) {
       result.unchanged.push(f.path);
       continue;
     }
-    mkdirSync(dirname(abs), { recursive: true });
-    writeFileSync(abs, f.content);
+    attempt("write", f.path, () => {
+      mkdirSync(dirname(abs), { recursive: true });
+      writeFileSync(abs, f.content);
+    });
     result.written.push(f.path);
   }
+  result.unchanged.sort(comparePaths);
+  result.written.sort(comparePaths);
   const emptied = new Set<string>();
   for (const path of state.marked) {
-    if (planned.has(path)) continue;
+    if (planned.has(path) || !inLayout(path)) continue;
     const level = levelOf(path);
     if (level !== null && !opts.levels.includes(level)) continue;
-    unlinkSync(join(dir, ...path.split("/")));
+    attempt("remove", path, () => unlinkSync(join(dir, ...path.split("/"))));
     result.deleted.push(path);
     emptied.add(dirname(path));
   }

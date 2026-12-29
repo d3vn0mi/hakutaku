@@ -2,6 +2,7 @@
 // stops the run unless --force (which still leaves it alone), explain/ is never touched, a
 // symlink is refused, and a run of one level removes stale files of that level only.
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -75,11 +76,11 @@ describe("applyOutput", () => {
   });
 
   it("overwrites a marked file and deletes a stale marked one", () => {
-    run([page("README.md"), page("architecture/old.md")]);
+    run([page("README.md"), page("technical/old/README.md")]);
     const r = run([page("README.md", "# new\n")]);
     expect(read("README.md")).toContain("# new");
-    expect(r.deleted).toEqual(["architecture/old.md"]);
-    expect(existsSync(join(root, "architecture"))).toBe(false);
+    expect(r.deleted).toEqual(["technical/old/README.md"]);
+    expect(existsSync(join(root, "technical"))).toBe(false);
   });
 
   it("refuses an unmarked file outside explain/, naming it", () => {
@@ -89,15 +90,86 @@ describe("applyOutput", () => {
     expect(existsSync(join(root, "README.md"))).toBe(false);
   });
 
-  it("with --force goes on but never overwrites or deletes an unmarked file", () => {
+  it("with --force goes on past an unmarked file elsewhere, and never overwrites or deletes it", () => {
     put("notes.md", "mine\n");
-    put("README.md", "my own index\n");
     const r = run([page("README.md"), page("usage/README.md")], true);
-    expect(r.skipped).toEqual(["README.md", "notes.md"]);
-    expect(read("README.md")).toBe("my own index\n");
+    expect(r.skipped).toEqual(["notes.md"]);
     expect(read("notes.md")).toBe("mine\n");
-    expect(r.written).toEqual(["usage/README.md"]);
+    expect(r.written).toEqual(["README.md", "usage/README.md"]);
   });
+
+  it("refuses an unmarked file where it would write a page, even with --force, and writes nothing", () => {
+    put("usage/README.md", "my own guide\n");
+    for (const force of [false, true]) {
+      expect(() =>
+        run([page("README.md"), page("usage/README.md")], force),
+      ).toThrow(
+        /usage\/README\.md in the output directory was not written by hakutaku/,
+      );
+    }
+    expect(read("usage/README.md")).toBe("my own guide\n");
+    expect(existsSync(join(root, "README.md"))).toBe(false);
+  });
+
+  it("refuses, before writing anything, a directory where it would write a file", () => {
+    mkdirSync(join(root, "brief.md"));
+    expect(() => run([page("README.md"), page("brief.md")], true)).toThrow(
+      OutputError,
+    );
+    expect(() => run([page("README.md"), page("brief.md")], true)).toThrow(
+      /brief\.md in the output directory is not a regular file/,
+    );
+    expect(existsSync(join(root, "README.md"))).toBe(false);
+  });
+
+  it("refuses, before writing anything, a file where it would make a directory, even with --force", () => {
+    put("technical", "mine\n");
+    expect(() =>
+      run([page("README.md"), page("technical/a/README.md")], true),
+    ).toThrow(/technical in the output directory is not a directory/);
+    expect(existsSync(join(root, "README.md"))).toBe(false);
+  });
+
+  it("deletes and keeps only files of the docs' own layout, whatever else is marked", () => {
+    const marked = markdownFile("# old\n");
+    for (const path of [
+      "other/x.md",
+      "technical/a/notes.md",
+      "technical/Upper/README.md",
+      "hakutaku/technical/a/README.md",
+      "architecture/extra.md",
+      "README.MD",
+    ]) {
+      put(path, marked);
+    }
+    const r = run([page("README.md")]);
+    expect(r.deleted).toEqual([]);
+    expect(scanOutput(root).kept(["technical"])).toEqual([]);
+  });
+
+  it("refuses a symlink at any depth in explain/", () => {
+    mkdirSync(join(root, "explain/sub/deeper"), { recursive: true });
+    symlinkSync("/etc", join(root, "explain/sub/deeper/link"));
+    expect(() => scanOutput(root)).toThrow(
+      /explain\/sub\/deeper\/link is a symlink/,
+    );
+  });
+
+  it.skipIf(process.getuid?.() === 0)(
+    "a run that fails to write leaves no brief behind, and says so as a refusal",
+    () => {
+      put("brief.md", markdownFile("an older brief\n"));
+      mkdirSync(join(root, "architecture"), { mode: 0o500 });
+      try {
+        expect(() =>
+          run([page("architecture/overview.md"), page("brief.md")]),
+        ).toThrow(OutputError);
+        expect(existsSync(join(root, "brief.md"))).toBe(false);
+      } finally {
+        chmodSync(join(root, "architecture"), 0o700);
+      }
+    },
+  );
 
   it("never touches explain/", () => {
     put("explain/x.md", "agent text\n");

@@ -28,7 +28,7 @@ import type {
 } from "./slots.js";
 
 export const MANIFEST_SCHEMA = 1;
-export const MANIFEST_PATH = "manifest.json";
+export { MANIFEST_PATH } from "./output.js";
 
 export interface ManifestInput {
   repo: RepoId;

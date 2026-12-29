@@ -15,7 +15,12 @@ import { type Facts, gatherFacts } from "./facts.js";
 import { flowTargets } from "./flows.js";
 import { MANIFEST_PATH, manifestText } from "./manifest.js";
 import { markdownFile } from "./marker.js";
-import { type Level, levelOf, type PlannedFile } from "./output.js";
+import {
+  FIXED_PAGES,
+  type Level,
+  levelOf,
+  type PlannedFile,
+} from "./output.js";
 import { lines, type Page } from "./page.js";
 import {
   dataFlowsPage,
@@ -88,15 +93,6 @@ export type DocsOut =
   | { ok: false; error: ToolError };
 
 // The pages every run writes, whatever the repo holds; the component pages come on top.
-const FIXED_PAGES: readonly string[] = [
-  "README.md",
-  "architecture/overview.md",
-  "architecture/entry-points.md",
-  "architecture/data-flows.md",
-  "architecture/quality.md",
-  "architecture/limits.md",
-  "usage/README.md",
-];
 
 // The slots of a run: they resolve links to every page the run could write, so a link from a
 // slot does not depend on the levels asked for.
@@ -234,9 +230,9 @@ function indexPage(
     sections.push(
       "## From an earlier run",
       "",
-      "These pages were written by an earlier run of another level, and were not brought up to date by this one:",
+      "These files carry hakutaku's marker and sit where an earlier run of another level would have written its pages. This run did not write them, bring them up to date or check them, so they are named here, not linked:",
       "",
-      ...kept.map((path) => `- ${pageLink(path, path)}`),
+      ...kept.map((path) => `- ${code(path)}`),
       "",
     );
   }

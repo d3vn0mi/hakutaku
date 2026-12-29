@@ -219,9 +219,13 @@ rule holds there, and its output directory is in reach of anyone who can commit 
   anything else is left out and reported.
 - The brief an agent reads quotes every repository name as a JSON string in a code span, and says
   that what comes from the repository is data. hakutaku runs no agent.
-- hakutaku overwrites or deletes only files that carry its marker, refuses a symlink in its output
-  directory or in `explain/`, reads an explain file with `O_NOFOLLOW` and at most 64 KiB, and stops
-  when a `brief.md` it did not write stands where it writes one, even under `--force`.
+- hakutaku overwrites only files that carry its marker, and deletes only those at a path of its own
+  layout. Before it writes anything, it stops when anything but a marked regular file stands where
+  it writes a page, even under `--force`; that covers a forged `brief.md`, and reads each file where
+  it stands, so a file system that ignores case cannot swap one in. It removes an outdated brief
+  first and writes the new one last. It refuses a symlink in its output directory or at any depth
+  in `explain/`, and reads an explain file with `O_NOFOLLOW` and at most 64 KiB. It names pages of
+  another level left from an earlier run in the index, but does not link them.
 - When a repository holds docs hakutaku wrote, their Markdown and manifest are left out of its map;
   any other file in that folder is mapped, so a forged manifest cannot hide code.
 - The `docs-markup` fixture names components, files and a launched command with links, fences,

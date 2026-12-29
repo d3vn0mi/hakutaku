@@ -146,19 +146,38 @@ it("refuses a default directory reached through a symlink, with exit 1", async (
 
 it("refuses an unmarked file, then with --force goes on and leaves it alone", async () => {
   mkdirSync(docsDir(), { recursive: true });
-  writeFileSync(join(docsDir(), "README.md"), "hand-written\n");
+  writeFileSync(join(docsDir(), "notes.md"), "hand-written\n");
   const refused = capture();
   expect(await main(["docs", "tiny"], refused.io)).toBe(1);
-  expect(refused.c.err).toContain("README.md");
+  expect(refused.c.err).toContain("notes.md");
   expect(existsSync(join(docsDir(), "manifest.json"))).toBe(false);
 
   const forced = capture();
   expect(await main(["docs", "tiny", "--force"], forced.io)).toBe(0);
-  expect(readFileSync(join(docsDir(), "README.md"), "utf8")).toBe(
+  expect(readFileSync(join(docsDir(), "notes.md"), "utf8")).toBe(
     "hand-written\n",
   );
   expect(existsSync(join(docsDir(), "manifest.json"))).toBe(true);
-  expect(forced.c.out).toMatch(/left alone.*README\.md/s);
+  expect(forced.c.out).toMatch(/left alone.*notes\.md/s);
+});
+
+it("refuses an unmarked file where it writes a page, even with --force, and writes nothing", async () => {
+  mkdirSync(docsDir(), { recursive: true });
+  writeFileSync(join(docsDir(), "README.md"), "hand-written\n");
+  for (const args of [
+    ["docs", "tiny"],
+    ["docs", "tiny", "--force"],
+  ]) {
+    const refused = capture();
+    expect(await main(args, refused.io)).toBe(1);
+    expect(refused.c.err).toContain(
+      "hakutaku docs: README.md in the output directory was not written by hakutaku",
+    );
+  }
+  expect(readFileSync(join(docsDir(), "README.md"), "utf8")).toBe(
+    "hand-written\n",
+  );
+  expect(existsSync(join(docsDir(), "manifest.json"))).toBe(false);
 });
 
 it("writes the architecture overview with its component diagram, linked from the index", async () => {
@@ -223,6 +242,11 @@ it("with --level architecture writes no technical page and keeps one already the
     "technical/scripts/README.md",
     "usage/README.md",
   ]);
+  // a kept page is named, not linked: this run did not write it, and does not vouch for it
+  const index = readFileSync(join(docsDir(), "README.md"), "utf8");
+  const earlier = index.slice(index.indexOf("## From an earlier run"));
+  expect(earlier).toContain("- `technical/lib/README.md`");
+  expect(earlier).not.toContain("](");
 });
 
 it("with --level architecture on a fresh directory writes no technical page", async () => {

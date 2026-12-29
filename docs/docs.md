@@ -31,8 +31,8 @@ usage: hakutaku docs <id> [--out <dir>] [--level both|technical|architecture] [-
 | Option | Default | What it does |
 |---|---|---|
 | `--out <dir>` | `docs/hakutaku` in the repository's checkout | Where to write. A relative path is read from the current directory |
-| `--level both\|technical\|architecture` | `both` | Which level's pages to write. The pages of the other level, from an earlier run, are kept and listed in the index |
-| `--force` | off | Go on when the output directory holds files hakutaku did not write, and leave them alone |
+| `--level both\|technical\|architecture` | `both` | Which level's pages to write. The pages of the other level, from an earlier run, are kept, and named in the index without a link, since this run did not check them |
+| `--force` | off | Go on when the output directory holds files hakutaku did not write, and leave them alone. One where hakutaku writes a page still stops the run |
 
 The command writes from the store as it is. It does not rebuild it: when the store is older than
 the checkout, the summary says so, and nothing in the files does, so committing them does not make
@@ -79,10 +79,15 @@ each call. With `--no-source` or `--no-snippets` at map time, no source line is 
 says why.
 
 **The marker.** Every file hakutaku writes opens with a marker: a comment line in Markdown, a first
-key in `manifest.json`. hakutaku overwrites or deletes only files that carry it. A file without it
-stops the run unless `--force`, which leaves it alone. `brief.md` is the exception: an agent reads
-it, so a `brief.md` that hakutaku did not write stops the run, with `--force` or without. A symlink
-anywhere in the output directory stops it too, and so does a symlink inside `explain/`.
+key in `manifest.json`. hakutaku overwrites only files that carry it, and deletes only those at a
+path it could have written: a fixed page, `technical/<name>/README.md`, the brief or the manifest.
+A file without the marker stops the run unless `--force`, which leaves it alone. Where hakutaku
+writes a page, though, a file without the marker, or anything but a regular file, stops the run
+with `--force` or without, before anything is written: hakutaku will neither overwrite it nor
+link to a page it did not write. That holds for `brief.md` above all, since an agent reads it. A
+run removes an outdated brief before it writes anything else and writes the new one last, so a
+run that fails leaves no brief behind. A symlink anywhere in the output directory stops the run,
+and so does one at any depth in `explain/`.
 
 ## Explanations
 
