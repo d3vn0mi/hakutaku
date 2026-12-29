@@ -138,15 +138,24 @@ describe("parseExplain", () => {
   });
 
   it("reads an optional target, which must be a stable ID", () => {
-    const text = `---\n${JSON.stringify({ key, hash: HASH, target: "r:lib/" })}\n---\nx`;
-    expect(parseExplain(name, bytes(text))).toEqual({
-      key,
+    const own = slotKey("summary", "r:lib/");
+    const text = `---\n${JSON.stringify({ key: own, hash: HASH, target: "r:lib/" })}\n---\nx`;
+    expect(parseExplain(`${own}.md`, bytes(text))).toEqual({
+      key: own,
       hash: HASH,
       target: "r:lib/",
       body: "x",
     });
     const bad = `---\n${JSON.stringify({ key, hash: HASH, target: "lib/" })}\n---\nx`;
     expect(typeof parseExplain(name, bytes(bad))).toBe("string");
+  });
+
+  it("refuses a target whose key is not the key", () => {
+    const own = slotKey("summary", "r:lib/");
+    const text = `---\n${JSON.stringify({ key: own, hash: HASH, target: "r:app/" })}\n---\nx`;
+    expect(parseExplain(`${own}.md`, bytes(text))).toBe(
+      "the front matter's target does not have this key",
+    );
   });
 
   it("refuses bytes that are not UTF-8", () => {

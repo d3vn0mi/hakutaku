@@ -276,7 +276,7 @@ it("leaves every file of explain/ as it found it", async () => {
 it("reports an orphaned explanation and leaves its file alone", async () => {
   const explain = join(docsDir(), "explain");
   mkdirSync(explain, { recursive: true });
-  const key = "summary-gone-00000000";
+  const key = slotKey("summary", "tiny:gone/");
   const text = `---\n${JSON.stringify({ key, hash: "a".repeat(64), target: "tiny:gone/" })}\n---\nOld.`;
   writeFileSync(join(explain, `${key}.md`), text);
   const run = capture();

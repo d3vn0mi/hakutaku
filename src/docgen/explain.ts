@@ -23,6 +23,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { comparePaths, parseId } from "../model/index.js";
+import { SLOT_KINDS, slotKey } from "./slots.js";
 
 export const MAX_EXPLAIN_BYTES = 64 * 1024;
 export const KEY = /^[a-z0-9_-]{1,120}$/;
@@ -167,6 +168,13 @@ export function parseExplain(
     (typeof target !== "string" || parseId(target) === null)
   ) {
     return "the front matter's target is not a stable ID";
+  }
+  // a target must be the one its key was made from, so it cannot steer a rename into another slot
+  if (typeof target === "string") {
+    const kind = SLOT_KINDS.find((k) => key.startsWith(`${k}-`));
+    if (kind === undefined || slotKey(kind, target) !== key) {
+      return "the front matter's target does not have this key";
+    }
   }
   let hops: Hop[] | undefined;
   if (Object.hasOwn(fields, "hops")) {

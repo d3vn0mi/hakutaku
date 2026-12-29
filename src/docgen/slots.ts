@@ -20,7 +20,8 @@ import { slugBase } from "./slug.js";
 import { plainProse, quoted, renderSubset } from "./subset.js";
 
 export type SlotKind = "summary" | "data-flow";
-const KINDS: readonly SlotKind[] = ["summary", "data-flow"];
+export const SLOT_KINDS: readonly SlotKind[] = ["summary", "data-flow"];
+const KINDS = SLOT_KINDS;
 
 // A hop of a data flow as the page draws it; rejected hops are not among them.
 export type HopRecord =
