@@ -2,6 +2,17 @@
 
 hakutaku follows semantic versioning, and stays at 0.x until the tool contract is frozen.
 
+## Unreleased
+
+### Added
+
+- `hakutaku docs <id>` writes Markdown documentation of a mapped repository, from its store alone, into `docs/hakutaku` in its checkout or into `--out`. The architecture level holds an overview, the entry points, the data flows, a page on quality and one on the map's limits; the technical level a page for each component, with its files, definitions, neighbourhood and examples from its tests; and a usage guide says how each command, script and service is launched. Diagrams are Mermaid. `--level` writes one level, and `--force` goes on past files hakutaku did not write, which it leaves alone. hakutaku writes only files that carry its marker, and a second run of the same store changes nothing.
+- Explanations: sections that need prose no map holds, a summary of the repository and of each component and a data flow from each entry point, are slots. hakutaku writes `brief.md` for an agent you run, which writes each one to `explain/<key>.md` against a source hash; the next run renders it, as a fixed Markdown subset, in a block marked as inferred, and marks it stale when its code changes or its target is renamed. A data flow is a list of steps between stable IDs, each checked against the map and shown as confirmed by a call or an import, as inferred, or left out. hakutaku still makes no model call.
+- `manifest.json`, schema 1, holds what the docs hold as data: the pages and their diagrams, every slot with its status and hops, and a content hash that a commit of the docs alone does not change.
+- A folder of committed docs that `hakutaku docs` wrote is left out of the map: its Markdown files and its manifest, and nothing else. `export.json` lists each such folder under `generatedDocs`.
+- A hostile case, `docs-markup`, checks that every generated page stays well-formed whatever the repository names its parts, and whatever an explanation file holds.
+- [The docs guide](docs/docs.md).
+
 ## 0.1.3
 
 0.1.3 is the first release since 0.1.1: it holds everything 0.1.2 was to ship, takes a fixed `hono` in the lock, and moves CI's macOS smoke test to another runner.

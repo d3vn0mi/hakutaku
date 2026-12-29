@@ -1123,6 +1123,10 @@ For `code_search_text`:
 **What the map leaves out.**
 
 - Denylisted files are never stored: a target that names one answers `denied_file`.
+- Docs that `hakutaku docs` wrote and that were committed, in a folder whose `manifest.json` opens as
+  its own, are not mapped: their Markdown files and that manifest are never stored, so no text hit
+  comes from them, and a target that names one answers `not_found`. Any other file in the folder is
+  mapped. [The docs guide](docs.md#committing-the-docs) says why.
 - Secret-shaped spans are replaced by `«redacted:<rule>»` before any text is stored, with the line
   numbers kept. `code_snippet` counts the marks in `redactions`.
 - Files over 1 MB, or minified or generated, are stored as metadata only: no snippet (`no_source`),

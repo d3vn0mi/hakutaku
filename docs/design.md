@@ -100,7 +100,8 @@ a sky:
 
 - Security analysis proper, such as taint and data flow. That is a later phase.
 - Writing code. There are no edit, refactor or fix tools.
-- Model calls of any kind. hakutaku does no summarising.
+- Model calls of any kind. hakutaku writes no summary itself: the explanations in its generated docs
+  come from the operator's own agent, which hakutaku never runs ([the docs guide](docs.md)).
 - Questions across repositories, pull request impact (`code_pr_impact`) and the Ownership lens.
   These come later.
 - Precise callers beyond TypeScript, JavaScript and Python. Shell is matched by name only, and other
@@ -228,6 +229,7 @@ gives the client's configuration. An agent calls the tools in this order:
 |---|---|
 | `hakutaku map <repo> [--id <id>] [--ref <ref>] [--detail quick\|standard\|deep] [--no-source] [--no-snippets] [--sandbox auto\|require\|none] [--engines-dir <path>] [--yes]` | Profiles the repository if it has no profile, then runs export, extract, the gates and the swap. Registers the repository |
 | `hakutaku view <id> [--open] [--export <file.html> [--with-source]]` | Starts the viewer, or writes one self-contained page |
+| `hakutaku docs <id> [--out <dir>] [--level both\|technical\|architecture] [--force]` | Writes the repository's documentation, at two levels, from its store, and a brief for the agent that writes its explanations |
 | `hakutaku mcp <id>... \| --all [--allow-refresh]` | The MCP server over stdio, serving exactly the repositories named |
 | `hakutaku query <tool> <id> [--args '<json>']` | Any tool, from a shell. The JSON is the same as over MCP |
 | `hakutaku list [--json]` | The registered repositories, their commits and their freshness |

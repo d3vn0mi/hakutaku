@@ -169,6 +169,7 @@ const HEADINGS = [
   "Labels",
   "Stable IDs and link tokens",
   "Viewer",
+  "Documentation",
   "Languages and engines",
   "Security model",
   "Limits and blind spots",
