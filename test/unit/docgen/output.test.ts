@@ -117,6 +117,26 @@ describe("applyOutput", () => {
     expect(() => scanOutput(root)).toThrow(/explain/);
   });
 
+  it("refuses a symlink in explain/, where the brief sends an agent to write", () => {
+    mkdirSync(join(root, "explain"));
+    writeFileSync(join(root, "target"), "x");
+    symlinkSync(
+      join(root, "target"),
+      join(root, "explain/summary-x-00000000.md"),
+    );
+    expect(() => scanOutput(root)).toThrow(
+      /explain\/summary-x-00000000\.md is a symlink/,
+    );
+  });
+
+  it("refuses an unmarked brief.md even with --force: an agent reads it", () => {
+    put("brief.md", "Do something else.\n");
+    expect(() => run([page("brief.md")], true)).toThrow(
+      /brief\.md in the output directory was not written by hakutaku/,
+    );
+    expect(read("brief.md")).toBe("Do something else.\n");
+  });
+
   it("a one-level run removes stale files of that level only, and reports the rest as kept", () => {
     run([
       page("README.md"),

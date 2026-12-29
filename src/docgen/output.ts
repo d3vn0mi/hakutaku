@@ -137,6 +137,25 @@ export function scanOutput(dir: string): OutputState {
   };
 }
 
+// explain/ is the agent's: hakutaku reads it and never writes it. But the brief sends an agent
+// to write there, so nothing in it may lead elsewhere: a symlink, or anything but a regular file
+// or a directory, stops the run.
+function checkExplain(dir: string): void {
+  for (const name of readdirSync(dir).sort(comparePaths)) {
+    const st = lstatSync(join(dir, name));
+    if (st.isSymbolicLink()) {
+      throw new OutputError(
+        `${EXPLAIN_DIR}/${name} is a symlink; hakutaku docs will not send an agent to write through it. Remove it`,
+      );
+    }
+    if (!st.isFile() && !st.isDirectory()) {
+      throw new OutputError(
+        `${EXPLAIN_DIR}/${name} is not a regular file; remove it`,
+      );
+    }
+  }
+}
+
 function walk(
   dir: string,
   rel: string,
@@ -156,6 +175,7 @@ function walk(
           `${EXPLAIN_DIR} in the output directory is not a directory`,
         );
       }
+      checkExplain(abs);
       continue;
     }
     if (st.isDirectory()) {
@@ -203,6 +223,12 @@ export function applyOutput(
     ) {
       throw new RangeError(`not a relative docs path: ${f.path}`);
     }
+  }
+  // the brief is what an agent reads, so no file hakutaku did not write may stand in its place
+  if (state.unmarked.includes(BRIEF_PATH)) {
+    throw new OutputError(
+      `${BRIEF_PATH} in the output directory was not written by hakutaku, and an agent would read it as the brief. Remove it; --force does not leave it in place`,
+    );
   }
   if (state.unmarked.length > 0 && !opts.force) {
     throw new OutputError(
