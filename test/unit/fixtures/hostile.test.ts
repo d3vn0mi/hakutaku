@@ -44,6 +44,7 @@ const IDS: HostileCaseId[] = [
   "dotdot-path",
   "injected-comment",
   "markup-names",
+  "docs-markup",
   "minified-50mb",
   "engine-failure-text",
   "separator-names",
