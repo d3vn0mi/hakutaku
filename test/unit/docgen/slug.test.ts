@@ -55,6 +55,28 @@ describe("slugs", () => {
     expect(s.get("x/a/")).toBe(hashed);
   });
 
+  it("lengthens the hash of names whose short hashes collide, so a crafted pair cannot fail the run", () => {
+    // two paths that share a capped base name and the first 8 hex digits of their hash
+    const a = `${"a".repeat(64)}iey/`;
+    const b = `${"a".repeat(64)}1bf5/`;
+    const s = of([a, b]);
+    expect(new Set(s.values()).size).toBe(2);
+    for (const name of s.values()) expect(name.length).toBeLessThanOrEqual(64);
+    // and the same names in either order
+    expect([...of([b, a])].sort()).toEqual([...s].sort());
+  });
+
+  it("lengthens colliding hashes across groups too, whose capped base names can meet", () => {
+    // two groups, of base names that differ only past the cap a hashed name keeps, with one
+    // member of each sharing the first 8 hex digits of their hash
+    const a = "AAAaAAaAAAaAaAaAaaaaaaaaaaaaaaaaAAAaAAaAAAaAaAaAaaaaaaaaaaaac/";
+    const b = "aAAAAAaAaaAaAaAAaaaaaaaaaaaaaaaaaAAAAAaAaaAaAaAAaaaaaaaaaaaab/";
+    const paths = [a, `${"a".repeat(60)}c/`, b, `${"a".repeat(60)}b/`];
+    const s = of(paths);
+    expect(new Set(s.values()).size).toBe(4);
+    expect([...of([...paths].reverse())].sort()).toEqual([...s].sort());
+  });
+
   it("caps a long name", () => {
     const long = `${"a".repeat(200)}/`;
     expect((of([long]).get(long) ?? "").length).toBeLessThanOrEqual(64);

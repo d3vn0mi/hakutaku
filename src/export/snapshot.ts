@@ -3,10 +3,11 @@
 // created) or a submodule (never followed), or kept as a regular file under snapshot/: created
 // exclusively, read-only, with every directory read-only once the last file is written.
 //
-// Generated docs: a folder (never the top level) whose manifest.json starts as the one hakutaku
-// docs writes. Its manifest.json and its Markdown files are left out, so a repo that commits its
-// docs maps as it would without them. Only those: a manifest.json made to look like one cannot
-// hide code from the map.
+// Generated docs: a folder's (never the top level's) manifest.json, when it is one hakutaku docs
+// writes in full, and each file it names as its brief, a page or a page kept from another level,
+// at a path of the docs' own layout, that starts with the Markdown marker. Those are left out, so
+// a repo that commits its docs maps as it would without them. Nothing else: a forged manifest can
+// hide only files shaped and marked as hakutaku's own pages, never code or an explanation.
 import {
   chmodSync,
   closeSync,
@@ -21,7 +22,11 @@ import {
   writeSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { MARKER, parseDocsManifest } from "../docgen/marker.js";
+import {
+  MARKER,
+  mayBeDocsManifest,
+  parseDocsManifest,
+} from "../docgen/marker.js";
 import { inLayout } from "../docgen/output.js";
 import { comparePaths } from "../model/index.js";
 import { isDenied } from "../redact/index.js";
@@ -175,11 +180,16 @@ async function generatedDocFiles(
   const out = new Map<string, string>();
   const pages: Array<{ entry: TreeEntry; folder: string }> = [];
   await readEntries(repo, manifests, (entry, bytes) => {
+    if (!mayBeDocsManifest(bytes)) return;
     const parsed = parseDocsManifest(decoder.decode(bytes));
     if (parsed === null) return;
     const folder = entry.path.slice(0, -DOCS_MANIFEST.length);
     out.set(entry.path, folder);
-    for (const rel of new Set([parsed.brief, ...parsed.pages])) {
+    for (const rel of new Set([
+      parsed.brief,
+      ...parsed.pages,
+      ...parsed.kept,
+    ])) {
       if (!rel.endsWith(".md") || !inLayout(rel)) continue;
       const page = byPath.get(`${folder}${rel}`);
       if (page !== undefined && usable(page))

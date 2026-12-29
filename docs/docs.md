@@ -86,7 +86,8 @@ writes a page, though, a file without the marker, or anything but a regular file
 with `--force` or without, before anything is written: hakutaku will neither overwrite it nor
 link to a page it did not write. That holds for `brief.md` above all, since an agent reads it. A
 run removes an outdated brief before it writes anything else and writes the new one last, so a
-run that fails leaves no brief behind. A symlink anywhere in the output directory stops the run,
+run that fails while writing leaves no brief behind. A run refused before it writes changes
+nothing, so a brief already there stays. A symlink anywhere in the output directory stops the run,
 and so does one at any depth in `explain/`.
 
 ## Explanations

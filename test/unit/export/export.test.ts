@@ -12,7 +12,11 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, expect, it } from "vitest";
 import * as build from "../../../src/build.js";
-import { JSON_MARKER, markdownFile } from "../../../src/docgen/marker.js";
+import {
+  JSON_MARKER,
+  MAX_DOCS_MANIFEST_BYTES,
+  markdownFile,
+} from "../../../src/docgen/marker.js";
 import {
   type ExportManifest,
   type ExportOptions,
@@ -267,7 +271,7 @@ it("applies the given profile's extra denylist globs as well", async () => {
 });
 
 // A manifest.json as hakutaku docs writes one, listing the given pages.
-const docsManifest = (pages: string[]): string =>
+const docsManifest = (pages: string[], kept: string[] = []): string =>
   `${JSON.stringify(
     {
       generator: "hakutaku docs",
@@ -290,7 +294,7 @@ const docsManifest = (pages: string[]): string =>
       moved: [],
       orphans: [],
       refused: [],
-      kept: [],
+      kept,
     },
     null,
     2,
@@ -328,6 +332,40 @@ it("leaves out the docs hakutaku docs wrote, so committed docs do not change the
   expect(filesOnDisk(join(withDocs.out, "snapshot"))).toEqual(
     filesOnDisk(join(plain.out, "snapshot")),
   );
+});
+
+it("leaves out the pages of another level that a one-level run kept, as the manifest lists them", async () => {
+  const code = { "web/src/a.ts": "export {};\n" };
+  const docs = {
+    "docs/hakutaku/README.md": markdownFile("# Docs\n"),
+    "docs/hakutaku/architecture/overview.md": markdownFile("# Overview\n"),
+    "docs/hakutaku/technical/web/README.md": markdownFile("# Web\n"),
+    "docs/hakutaku/usage/README.md": markdownFile("# Usage\n"),
+    "docs/hakutaku/manifest.json": docsManifest(
+      ["README.md", "architecture/overview.md"],
+      ["technical/web/README.md", "usage/README.md"],
+    ),
+  };
+  const plain = await exported(await repoWith(code));
+  const withDocs = await exported(await repoWith({ ...code, ...docs }));
+  expect(withDocs.manifest.tree).toEqual(plain.manifest.tree);
+  expect(withDocs.manifest.generatedDocs).toEqual([
+    { path: "docs/hakutaku/", files: 5 },
+  ]);
+});
+
+it("maps a manifest.json past the size a docs manifest can have, without reading it as one", async () => {
+  const big = `{\n  ${JSON_MARKER},\n  "pad": "${"x".repeat(MAX_DOCS_MANIFEST_BYTES)}"\n}\n`;
+  const { manifest } = await exported(
+    await repoWith({
+      "web/manifest.json": big,
+      "web/README.md": markdownFile("# x\n"),
+    }),
+  );
+  expect(manifest.tree.map((e) => e.path)).toEqual(
+    ["web/manifest.json", "web/README.md"].sort(comparePaths),
+  );
+  expect(manifest.generatedDocs).toEqual([]);
 });
 
 it("leaves out only what a valid docs manifest lists in the docs' layout with the marker, so a forged one hides nothing else", async () => {

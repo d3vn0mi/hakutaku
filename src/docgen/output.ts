@@ -323,7 +323,7 @@ export function applyOutput(
   );
   const same = (f: PlannedFile, abs: string): boolean =>
     lstatOrNull(abs)?.isFile() === true &&
-    readFileSync(abs, "utf8") === f.content;
+    attempt("read", f.path, () => readFileSync(abs, "utf8")) === f.content;
   const brief = files.find((f) => f.path === BRIEF_PATH);
   const briefAbs = join(dir, BRIEF_PATH);
   const briefSame = brief !== undefined && same(brief, briefAbs);
@@ -358,7 +358,7 @@ export function applyOutput(
     result.deleted.push(path);
     emptied.add(dirname(path));
   }
-  removeEmptyDirs(dir, emptied);
+  attempt("tidy", "the output directory", () => removeEmptyDirs(dir, emptied));
   return result;
 }
 

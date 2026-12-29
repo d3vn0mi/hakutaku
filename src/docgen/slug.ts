@@ -6,7 +6,9 @@
 import { createHash } from "node:crypto";
 
 const MAX = 64;
-const HASH = 8;
+// The hash lengths a colliding group tries in turn: 8 hex digits, then longer, should a crafted
+// pair of paths share the first ones.
+const HASHES = [8, 16, 32] as const;
 const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/;
 
 // One name per path: its base name, or, for every path whose base name another path shares,
@@ -21,9 +23,24 @@ export function slugs(paths: Iterable<string>): Map<string, string> {
     else group.push(path);
   }
   const out = new Map<string, string>();
+  const baseOf = new Map<string, string>();
   for (const [base, group] of byBase) {
     for (const path of group) {
-      out.set(path, group.length === 1 ? base : hashed(base, path));
+      baseOf.set(path, base);
+      out.set(path, group.length === 1 ? base : hashed(base, path, HASHES[0]));
+    }
+  }
+  // A hashed name keeps only the start of its base, so two can meet, within a group or across
+  // groups, when a crafted pair of paths shares the first digits of its hash. Each name taken
+  // more than once is made again with a longer hash, the same whatever order the paths come in.
+  for (const length of HASHES.slice(1)) {
+    const users = new Map<string, number>();
+    for (const name of out.values())
+      users.set(name, (users.get(name) ?? 0) + 1);
+    const clashing = [...out].filter(([, name]) => (users.get(name) ?? 0) > 1);
+    if (clashing.length === 0) break;
+    for (const [path] of clashing) {
+      out.set(path, hashed(baseOf.get(path) ?? "", path, length));
     }
   }
   const taken = new Map<string, string>();
@@ -49,10 +66,10 @@ export function slugBase(path: string): string {
   return RESERVED.test(s) ? `${s}-dir` : s;
 }
 
-function hashed(base: string, path: string): string {
-  const hash = createHash("sha256").update(path).digest("hex").slice(0, HASH);
+function hashed(base: string, path: string, length: number): string {
+  const hash = createHash("sha256").update(path).digest("hex").slice(0, length);
   // two hyphens, which slugBase never writes, so no path's own name can be a hashed one
-  return `${trim(base.slice(0, MAX - HASH - 2))}--${hash}`;
+  return `${trim(base.slice(0, MAX - length - 2))}--${hash}`;
 }
 
 const trim = (s: string): string => s.replace(/^-+|-+$/g, "");

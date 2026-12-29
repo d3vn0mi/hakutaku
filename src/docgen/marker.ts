@@ -42,13 +42,21 @@ export const MANIFEST_KEYS: readonly string[] = [
 // A manifest larger than this is not read as one hakutaku docs wrote.
 export const MAX_DOCS_MANIFEST_BYTES = 16 * 1024 * 1024;
 
+// Whether bytes could be a manifest hakutaku docs wrote, checked before any is decoded: within
+// MAX_DOCS_MANIFEST_BYTES, and starting as one does.
+export function mayBeDocsManifest(bytes: Uint8Array): boolean {
+  if (bytes.length > MAX_DOCS_MANIFEST_BYTES) return false;
+  const start = new TextDecoder().decode(bytes.subarray(0, JSON_START.length));
+  return start === JSON_START;
+}
+
 // What a manifest.json says it holds, when its text is one hakutaku docs writes: two-space JSON,
 // as JSON.stringify writes it, of an object with exactly MANIFEST_KEYS in order, schema 1, and
 // pages and a brief given as paths. Anyone can commit a file that starts like one, so nothing
 // short of that counts; null otherwise.
 export function parseDocsManifest(
   text: string,
-): { brief: string; pages: string[] } | null {
+): { brief: string; pages: string[]; kept: string[] } | null {
   if (!text.startsWith(JSON_START)) return null;
   if (Buffer.byteLength(text) > MAX_DOCS_MANIFEST_BYTES) return null;
   let value: unknown;
@@ -69,8 +77,14 @@ export function parseDocsManifest(
   ) {
     return null;
   }
-  const { schema, brief, pages } = record;
-  if (schema !== 1 || typeof brief !== "string" || !Array.isArray(pages)) {
+  const { schema, brief, pages, kept } = record;
+  if (
+    schema !== 1 ||
+    typeof brief !== "string" ||
+    !Array.isArray(pages) ||
+    !Array.isArray(kept) ||
+    !kept.every((k) => typeof k === "string")
+  ) {
     return null;
   }
   const paths: string[] = [];
@@ -79,7 +93,7 @@ export function parseDocsManifest(
     if (typeof path !== "string") return null;
     paths.push(path);
   }
-  return { brief, pages: paths };
+  return { brief, pages: paths, kept: kept as string[] };
 }
 
 // The bytes hasMarker needs to see.
