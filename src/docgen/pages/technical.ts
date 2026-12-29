@@ -2,12 +2,10 @@
 // files, its neighbourhood, its entry points, its most used definitions with their callers and
 // callees, and examples from the tests that call its core definitions.
 import { comparePaths, MODULE_QUALNAME, parseId } from "../../model/index.js";
-import { queryCallers } from "../../query/callers.js";
 import { calleesOf, strongest } from "../../query/calls.js";
-import type { QueryCtx } from "../../query/ctx.js";
-import { sourceLines } from "../../query/source.js";
 import type { DefInfo, FileInfo } from "../../query/store-index.js";
 import type { CallersAnswer } from "../../tools/index.js";
+import { callersOf, noSnippets, testExample } from "../calls.js";
 import { cellCode, code, codeBlock, linkBetween, text } from "../escape.js";
 import type { ComponentFacts, Facts } from "../facts.js";
 import { flowchart } from "../mermaid.js";
@@ -15,46 +13,23 @@ import { count, lines, type Page, table } from "../page.js";
 import { slugs } from "../slug.js";
 
 // The definitions a page details, the callers and callees each names, and the examples a page
-// shows; the lines an example shows before and after its call.
+// shows.
 const TOP_DEFS = 8;
 const STRONGEST = 3;
 const EXAMPLES = 3;
-const BEFORE = 2;
-const AFTER = 4;
-
-// code_callers' defaults: bound and scoped calls, direct, tests included.
-const CALLER_ARGS = {
-  labels: ["bound", "scoped"],
-  scope: "direct",
-  include_tests: true,
-  depth: 1,
-  limit: 200,
-} as const;
 
 // Every component's page, in the overview's order of components.
 export function componentPages(facts: Facts): Page[] {
   const names = slugs(facts.components.map((c) => c.path));
   const pathOf = (component: string): string =>
     `technical/${names.get(component)}/README.md`;
-  const callers = new Map<number, CallersAnswer>();
-  const callersOf = (def: DefInfo): CallersAnswer => {
-    let answer = callers.get(def.id);
-    if (answer === undefined) {
-      answer = callersAnswer(facts, def);
-      callers.set(def.id, answer);
-    }
-    return answer;
-  };
-  return facts.components.map((c) =>
-    componentPage(facts, c, pathOf, callersOf),
-  );
+  return facts.components.map((c) => componentPage(facts, c, pathOf));
 }
 
 function componentPage(
   facts: Facts,
   c: ComponentFacts,
   pathOf: (component: string) => string,
-  callersOf: (def: DefInfo) => CallersAnswer,
 ): Page {
   const { ix } = facts;
   const info = ix.componentByPath.get(c.path);
@@ -122,11 +97,11 @@ function componentPage(
     "",
     "## Definitions",
     "",
-    definitionLines(facts, defs, callersOf),
+    definitionLines(facts, defs),
     "",
     "## Examples",
     "",
-    exampleLines(facts, defs, callersOf),
+    exampleLines(facts, defs),
   );
   return {
     path,
@@ -216,11 +191,7 @@ function entryPointLines(facts: Facts, componentId: number): string[] {
 
 type Placed = { d: DefInfo; f: FileInfo };
 
-function definitionLines(
-  facts: Facts,
-  defs: readonly Placed[],
-  callersOf: (def: DefInfo) => CallersAnswer,
-): string[] {
+function definitionLines(facts: Facts, defs: readonly Placed[]): string[] {
   if (defs.length === 0) return ["The map holds no definition in its files."];
   const top = defs.slice(0, TOP_DEFS);
   return [
@@ -235,7 +206,10 @@ function definitionLines(
         ? [
             `- A ${text(d.kind)} is used, not called: \`code_references\` lists its uses.`,
           ]
-        : [`- ${callerLine(callersOf(d))}`, `- ${calleeLine(facts, d)}`]),
+        : [
+            `- ${callerLine(callersOf(facts, d))}`,
+            `- ${calleeLine(facts, d)}`,
+          ]),
     ]),
   ];
 }
@@ -294,73 +268,30 @@ function defName(id: string): string {
   return `${code(ref.qualname)} in ${code(ref.path)}`;
 }
 
-function callersAnswer(facts: Facts, def: DefInfo): CallersAnswer {
-  const ctx: QueryCtx = {
-    repo: facts.repo,
-    builtCommit: facts.builtCommit,
-    stale: false,
-    snippets: false,
-  };
-  const out = queryCallers(
-    facts.store,
-    {
-      repo: facts.repo,
-      symbol: facts.ix.idOfDef(def.id),
-      ...CALLER_ARGS,
-      labels: [...CALLER_ARGS.labels],
-    },
-    ctx,
-  );
-  if (!out.ok) throw new Error(`code_callers failed: ${out.error.message}`);
-  return out.answer;
-}
-
 // For each core definition, in the order the page lists definitions, the first test that calls
 // it, with the lines around the call as the map stores them.
-function exampleLines(
-  facts: Facts,
-  defs: readonly Placed[],
-  callersOf: (def: DefInfo) => CallersAnswer,
-): string[] {
-  if (facts.store.meta.noSource) {
-    return ["Examples are left out: the map stores no source text."];
-  }
-  if (!facts.snippets) {
-    return ["Examples are left out: snippets are off for this repo."];
-  }
-  const { ix, store } = facts;
+function exampleLines(facts: Facts, defs: readonly Placed[]): string[] {
+  const off = noSnippets(facts);
+  if (off !== null) return [`Examples are left out: ${off}.`];
   const out: string[] = [];
-  let shown = 0;
-  for (const { d } of defs) {
-    if (shown === EXAMPLES) break;
-    if (!(ix.files.get(d.fileId)?.core ?? false)) continue;
-    for (const caller of callersOf(d).callers) {
-      if (!caller.test) continue;
-      const ref = parseId(caller.file);
-      const file =
-        ref !== null && ref.kind === "file"
-          ? ix.fileByPath.get(ref.path)
-          : undefined;
-      const site = caller.sites[0];
-      if (file === undefined || !file.hasSource || site === undefined) continue;
-      const source = sourceLines(store, file.id);
-      if (source === null || site.line > source.length) continue;
-      const from = Math.max(1, site.line - BEFORE);
-      const to = Math.min(source.length, site.line + AFTER);
-      out.push(
+  for (const { d, f } of defs) {
+    if (out.length === EXAMPLES) break;
+    if (!f.core) continue;
+    const example = testExample(facts, d);
+    if (example === null) continue;
+    out.push(
+      [
+        `### ${code(d.qualname)}, called in ${code(example.file.path)} at line ${example.line}`,
         "",
-        `### ${code(d.qualname)}, called in ${code(file.path)} at line ${site.line}`,
-        "",
-        codeBlock(source.slice(from - 1, to).join("\n"), file.lang ?? ""),
-      );
-      shown += 1;
-      break;
-    }
+        codeBlock(example.lines, example.file.lang ?? ""),
+      ].join("\n"),
+    );
   }
-  if (shown === 0)
+  if (out.length === 0) {
     return ["No test in the map calls a definition of its core files."];
+  }
   return [
     "Lines from the tests that call its core definitions, as the map stores them, secrets redacted:",
-    ...out,
+    ...out.flatMap((block) => ["", block]),
   ];
 }

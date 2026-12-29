@@ -13,6 +13,7 @@ Written by hakutaku from its map of commit `5f7b72a77e7a`. The facts on these pa
 
 ## Technical reference
 
+- [Usage guide](usage/README.md)
 - [Component web\/src\/orbits\/](technical/web-src-orbits/README.md)
 - [Component sim\/src\/observatory\/ephemeris\/](technical/sim-src-observatory-ephemeris/README.md)
 - [Component web\/src\/sky\/](technical/web-src-sky/README.md)

@@ -1,7 +1,7 @@
 // The facts the docs are written from, read once per run from the repo's store through the query
 // layer: the overview answer's tallies uncapped, the imports between components, the entry
 // points, the cycles and code_rules' findings. Every list is in the order the tools give it.
-import type { Id, RepoId } from "../model/index.js";
+import { comparePaths, type Id, type RepoId } from "../model/index.js";
 import {
   componentImports,
   cyclesOf,
@@ -40,6 +40,18 @@ export interface EntryPointFacts {
   line: number;
 }
 
+// An entry point as the usage guide gives it: dev scripts included, with the name its manifest
+// gives it (a command, a script, a unit, a route's URL path, or the file's own path).
+export interface LaunchFacts {
+  kind: string;
+  name: string;
+  file: string;
+  qualname: string | null;
+  via: string; // the manifest's path
+  viaId: number; // the manifest's file id
+  line: number;
+}
+
 export interface Facts {
   repo: RepoId;
   builtCommit: string; // 12 hex
@@ -49,6 +61,7 @@ export interface Facts {
   components: ComponentFacts[];
   dependsOn: Array<{ from: string; to: string; imports: number }>; // component paths
   entryPoints: EntryPointFacts[];
+  launches: LaunchFacts[]; // by manifest path, then line, kind and name
   cycles: Id[][];
   // code_rules' findings, unpaged, in its order: cycles with the chain that closes them and
   // imports that break a rule. rulesRead says whether the build read a rules file.
@@ -125,6 +138,7 @@ export function gatherFacts(
         via: pathOf(ix, row.manifest_file_id),
         line: row.manifest_line,
       })),
+      launches: launchesOf(store, ix),
       cycles: cyclesOf(store, ix, Number.POSITIVE_INFINITY).top,
       findings: rulesFindings(store, repo, answer.builtCommit),
       rulesRead: store.meta.rulesHash !== "",
@@ -138,6 +152,41 @@ function pathOf(ix: StoreIndex, fileId: number): string {
   if (file === undefined)
     throw new RangeError(`the store has no file ${fileId}`);
   return file.path;
+}
+
+interface LaunchRow {
+  file_id: number;
+  def_id: number | null;
+  kind: string;
+  manifest_file_id: number;
+  manifest_line: number;
+  name: string;
+}
+
+const LAUNCH_SQL =
+  "SELECT file_id, def_id, kind, manifest_file_id, manifest_line, name FROM entry_points";
+
+function launchesOf(store: Store, ix: StoreIndex): LaunchFacts[] {
+  const rows = store.db.prepare(LAUNCH_SQL).all() as unknown as LaunchRow[];
+  return rows
+    .map((row) => ({
+      kind: row.kind,
+      name: row.name,
+      file: pathOf(ix, row.file_id),
+      qualname: row.def_id === null ? null : defAt(ix, row.def_id).qualname,
+      via: pathOf(ix, row.manifest_file_id),
+      viaId: row.manifest_file_id,
+      line: row.manifest_line,
+    }))
+    .sort(
+      (a, b) =>
+        comparePaths(a.via, b.via) ||
+        a.line - b.line ||
+        comparePaths(a.kind, b.kind) ||
+        comparePaths(a.name, b.name) ||
+        comparePaths(a.file, b.file) ||
+        comparePaths(a.qualname ?? "", b.qualname ?? ""),
+    );
 }
 
 function defAt(ix: StoreIndex, defId: number) {

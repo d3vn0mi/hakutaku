@@ -40,6 +40,11 @@
       "title": "Limits"
     },
     {
+      "path": "usage/README.md",
+      "level": "technical",
+      "title": "Usage guide"
+    },
+    {
       "path": "technical/web-src-orbits/README.md",
       "level": "technical",
       "title": "Component web/src/orbits/"

@@ -9,6 +9,7 @@ import {
   qualityPage,
 } from "../../../src/docgen/pages/architecture.js";
 import { componentPages } from "../../../src/docgen/pages/technical.js";
+import { usagePage } from "../../../src/docgen/pages/usage.js";
 import type { StoreContent } from "../../../src/store/index.js";
 import { type FixedHostOptions, fixedHost } from "../../helpers/fixed-host.js";
 import { emptyContent, miniStore } from "../../helpers/mini-store.js";
@@ -297,5 +298,114 @@ describe("technical/<component>/README.md", () => {
     const body = pageOf(tiny({ noSource: true }), "lib/").body;
     expect(body).not.toContain(EXAMPLE);
     expect(section(body, "Examples")).toContain("stores no source text");
+  });
+});
+
+describe("usage/README.md", () => {
+  const MANIFEST = '  "bin": { "tiny": "app/main.ts" },';
+  const EXAMPLE = "expect(o.position(0)).toEqual([1, 0]);";
+  // tiny with its package.json stored, and a console script that names Orbit.position, which a
+  // test calls
+  const content = (opts?: TinyOptions): StoreContent => {
+    const c = tinyContent(opts);
+    const withSource = opts?.noSource !== true;
+    c.files = c.files.map((f) =>
+      f.path === "package.json" ? { ...f, has_source: withSource ? 1 : 0 } : f,
+    );
+    if (withSource) {
+      c.sources = [
+        ...c.sources,
+        {
+          file_id: 12,
+          text: [
+            "{",
+            '  "name": "tiny",',
+            MANIFEST,
+            '  "scripts": { "dev": "tsx app/main.ts" },',
+            '  "orbit": "lib/orbit.ts:Orbit.position"',
+            "}",
+          ].join("\n"),
+        },
+      ].sort((a, b) => a.file_id - b.file_id);
+    }
+    // rows go by file, kind, manifest, line and name, so the new one goes before scripts/sync-
+    const [bin, dev, ...rest] = c.entry_points;
+    if (bin === undefined || dev === undefined) throw new Error("tiny changed");
+    c.entry_points = [
+      bin,
+      dev,
+      {
+        file_id: 9,
+        def_id: 11,
+        kind: "console-script",
+        manifest_file_id: 12,
+        manifest_line: 5,
+        name: "orbit",
+      },
+      ...rest,
+    ];
+    c.files = c.files.map((f) =>
+      f.path === "lib/orbit.ts" ? { ...f, entry: 1 } : f,
+    );
+    return c;
+  };
+
+  it("lists every entry point under the manifest that launches it, dev scripts included", () => {
+    const page = usagePage(factsOf(content()));
+    expect(page.path).toBe("usage/README.md");
+    expect(page.body.startsWith("# Usage guide\n")).toBe(true);
+    const pkg = section(page.body, "`package.json`");
+    const at = (s: string) => pkg.indexOf(s);
+    expect(at("### `tiny`: command installed by the package")).toBeGreaterThan(
+      0,
+    );
+    expect(at("### `dev`: development script")).toBeGreaterThan(
+      at("### `tiny`"),
+    );
+    expect(at("### `orbit`: Python console script")).toBeGreaterThan(
+      at("### `dev`"),
+    );
+    expect(pkg).toContain("Line 3 starts `app/main.ts`.");
+    expect(pkg).toContain("Line 5 starts `Orbit.position` in `lib/orbit.ts`.");
+    expect(section(page.body, "`scripts/sync-`")).toContain(
+      "### `scripts/sync-`: executable file with a shebang",
+    );
+  });
+
+  it("quotes the manifest line and a test that calls the entry point, with snippets on", () => {
+    const body = usagePage(factsOf(content())).body;
+    expect(body).toContain(MANIFEST);
+    const orbit = body.slice(body.indexOf("### `orbit`"));
+    expect(orbit).toContain("Exercised by `lib/orbit.test.ts` at line 4:");
+    expect(orbit).toContain(EXAMPLE);
+    const tinyBin = body.slice(
+      body.indexOf("### `tiny`"),
+      body.indexOf("### `dev`"),
+    );
+    expect(tinyBin).toContain("No test in the map calls into it.");
+  });
+
+  it("quotes no source line with snippets off", () => {
+    const body = usagePage(
+      factsOf(content(), "tiny", { snippets: false }),
+    ).body;
+    expect(body).not.toContain(MANIFEST);
+    expect(body).not.toContain(EXAMPLE);
+    expect(body).toContain(
+      "Source lines are left out: snippets are off for this repo.",
+    );
+  });
+
+  it("quotes no source line when the map stores none", () => {
+    const body = usagePage(factsOf(content({ noSource: true }))).body;
+    expect(body).not.toContain(EXAMPLE);
+    expect(body).toContain(
+      "Source lines are left out: the map stores no source text.",
+    );
+  });
+
+  it("says when the map found no entry point", () => {
+    const body = usagePage(factsOf(emptyContent("e"), "e")).body;
+    expect(body).toContain("The map found no entry point.");
   });
 });

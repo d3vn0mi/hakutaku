@@ -110,6 +110,7 @@ export function overviewPage(facts: Facts): Page {
 const ENTRY_KIND: Readonly<Record<string, string>> = Object.freeze({
   bin: "command installed by the package",
   script: "package script",
+  "dev-script": "development script",
   unit: "service unit",
   "console-script": "Python console script",
   container: "container entry point",
@@ -121,7 +122,7 @@ const ENTRY_KIND: Readonly<Record<string, string>> = Object.freeze({
   route: "web route",
 });
 
-const kindText = (kind: string): string =>
+export const kindText = (kind: string): string =>
   Object.hasOwn(ENTRY_KIND, kind) ? ENTRY_KIND[kind] : text(kind);
 
 export function entryPointsPage(facts: Facts): Page {

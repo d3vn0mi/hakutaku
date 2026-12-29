@@ -219,6 +219,7 @@ it("with --level architecture writes no technical page and keeps one already the
     "technical/lib/README.md",
     "technical/py/README.md",
     "technical/scripts/README.md",
+    "usage/README.md",
   ]);
 });
 

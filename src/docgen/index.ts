@@ -18,6 +18,7 @@ import {
   qualityPage,
 } from "./pages/architecture.js";
 import { componentPages } from "./pages/technical.js";
+import { usagePage } from "./pages/usage.js";
 
 export {
   applyOutput,
@@ -73,6 +74,7 @@ function levelPages(facts: Facts): Page[] {
     dataFlowsPage(facts),
     qualityPage(facts),
     limitsPage(facts),
+    usagePage(facts),
     ...componentPages(facts),
   ];
 }
