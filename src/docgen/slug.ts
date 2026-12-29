@@ -10,7 +10,8 @@ const HASH = 8;
 const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/;
 
 // One name per path: its base name, or, for every path whose base name another path shares,
-// the base name and a hash of the path.
+// the base name, two hyphens and a hash of the path. A base name never holds two hyphens in a
+// row, so a hashed name cannot meet another path's own.
 export function slugs(paths: Iterable<string>): Map<string, string> {
   const byBase = new Map<string, string[]>();
   for (const path of new Set(paths)) {
@@ -50,7 +51,8 @@ export function slugBase(path: string): string {
 
 function hashed(base: string, path: string): string {
   const hash = createHash("sha256").update(path).digest("hex").slice(0, HASH);
-  return `${trim(base.slice(0, MAX - HASH - 1))}-${hash}`;
+  // two hyphens, which slugBase never writes, so no path's own name can be a hashed one
+  return `${trim(base.slice(0, MAX - HASH - 2))}--${hash}`;
 }
 
 const trim = (s: string): string => s.replace(/^-+|-+$/g, "");

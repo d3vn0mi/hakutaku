@@ -35,14 +35,24 @@ describe("slugs", () => {
     expect(two.get("data/")).toBe("data");
     const a = two.get("Web/") ?? "";
     const b = two.get("web/") ?? "";
-    expect(a).toMatch(/^web-[0-9a-f]{8}$/);
-    expect(b).toMatch(/^web-[0-9a-f]{8}$/);
+    expect(a).toMatch(/^web--[0-9a-f]{8}$/);
+    expect(b).toMatch(/^web--[0-9a-f]{8}$/);
     expect(a).not.toBe(b);
     // a third member leaves the first two as they were
     const three = of(["Web/", "web/", "WEB/", "data/"]);
     expect(three.get("Web/")).toBe(a);
     expect(three.get("web/")).toBe(b);
     expect(new Set(three.values()).size).toBe(4);
+  });
+
+  it("never gives a hashed name that another path's own name can take", () => {
+    const first = of(["x/a/", "x-a/"]);
+    const hashed = first.get("x/a/") ?? "";
+    // a path named after that hashed name, with one hyphen or two, keeps a name of its own
+    const crafted = hashed.replace("--", "-");
+    const s = of(["x/a/", "x-a/", `${crafted}/`, `${hashed}/`]);
+    expect(new Set(s.values()).size).toBe(4);
+    expect(s.get("x/a/")).toBe(hashed);
   });
 
   it("caps a long name", () => {
