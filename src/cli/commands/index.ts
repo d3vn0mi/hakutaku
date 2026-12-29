@@ -1,3 +1,4 @@
+import { docsCommand } from "./docs.js";
 import { doctorCommand } from "./doctor.js";
 import { enginesCommand } from "./engines.js";
 import { exportCommand } from "./export.js";
@@ -35,10 +36,11 @@ export interface Command {
   run(argv: string[], io: CliIO): Promise<number>;
 }
 
-// The order is fixed: map, view, mcp, query, list, profile, engines, export, extract, doctor.
+// The order is fixed: map, view, docs, mcp, query, list, profile, engines, export, extract, doctor.
 export const COMMANDS: readonly Command[] = [
   mapCommand,
   view,
+  docsCommand,
   mcpCommand,
   queryCommand,
   listCommand,

@@ -1,0 +1,160 @@
+// hakutaku docs: its arguments, its output directory, its refusals and its summary, on the tiny
+// store registered as tiny.
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { PassThrough } from "node:stream";
+import { expect, it } from "vitest";
+import { type CliIO, COMMANDS } from "../../../src/cli/commands/index.js";
+import { main } from "../../../src/cli/main.js";
+import { MARKER } from "../../../src/docgen/marker.js";
+import { findEntry, storePathFor } from "../../../src/registry/index.js";
+import { useRegisteredTiny } from "../../helpers/registry.js";
+import { TINY_COMMIT } from "../../helpers/tiny.js";
+
+useRegisteredTiny();
+
+const capture = () => {
+  const c = { out: "", err: "" };
+  const io: CliIO = {
+    stdout: (s) => {
+      c.out += s;
+    },
+    stderr: (s) => {
+      c.err += s;
+    },
+    stdin: new PassThrough(),
+    env: {},
+    isTTY: false,
+  };
+  return { c, io };
+};
+
+const USAGE =
+  "usage: hakutaku docs <id> [--out <dir>] [--level both|technical|architecture] [--force]\n";
+
+const checkout = () => {
+  const entry = findEntry("tiny");
+  if (entry === null) throw new Error("tiny is not registered");
+  return entry.source;
+};
+const docsDir = () => join(checkout(), "docs/hakutaku");
+
+it("is registered as docs, right after view and before mcp", () => {
+  const names = COMMANDS.map((command) => command.name);
+  expect(names.indexOf("docs")).toBe(names.indexOf("view") + 1);
+  expect(names.indexOf("mcp")).toBe(names.indexOf("docs") + 1);
+});
+
+it.each([
+  [[], "expected one <id>, got 0"],
+  [["tiny", "other"], "expected one <id>, got 2"],
+  [
+    ["tiny", "--level", "deep"],
+    "--level must be both, technical or architecture",
+  ],
+  [["tiny", "--out", ""], "--out is empty"],
+  [["tiny", "--bogus"], "Unknown option '--bogus'"],
+])("refuses %j with exit 2", async (argv, message) => {
+  const { c, io } = capture();
+  expect(await main(["docs", ...argv], io)).toBe(2);
+  expect(c.err).toContain(message);
+  expect(c.err.endsWith(USAGE)).toBe(true);
+  expect(c.out).toBe("");
+});
+
+it("refuses an unknown repo with exit 2", async () => {
+  const { c, io } = capture();
+  expect(await main(["docs", "nope"], io)).toBe(2);
+  expect(c.err).toMatch(/nope/);
+});
+
+it("fails with exit 1 and names hakutaku map when there is no store", async () => {
+  rmSync(storePathFor("tiny"));
+  const { c, io } = capture();
+  expect(await main(["docs", "tiny"], io)).toBe(1);
+  expect(c.err).toContain("hakutaku map");
+  expect(existsSync(docsDir())).toBe(false);
+});
+
+it("writes the index and the manifest into docs/hakutaku/ by default", async () => {
+  const { c, io } = capture();
+  expect(await main(["docs", "tiny"], io)).toBe(0);
+  const index = readFileSync(join(docsDir(), "README.md"), "utf8");
+  expect(index.startsWith(`${MARKER}\n`)).toBe(true);
+  expect(index).toContain(TINY_COMMIT.slice(0, 12));
+  const manifest = JSON.parse(
+    readFileSync(join(docsDir(), "manifest.json"), "utf8"),
+  );
+  expect(manifest.generator).toBe("hakutaku docs");
+  expect(manifest.schema).toBe(1);
+  expect(manifest.builtCommit).toBe(TINY_COMMIT.slice(0, 12));
+  expect(c.out).toContain("docs/hakutaku");
+  expect(c.err).toBe("");
+});
+
+it("writes the same bytes on a second run of the same store", async () => {
+  const first = capture();
+  expect(await main(["docs", "tiny"], first.io)).toBe(0);
+  const before = readFileSync(join(docsDir(), "manifest.json"), "utf8");
+  const second = capture();
+  expect(await main(["docs", "tiny"], second.io)).toBe(0);
+  expect(readFileSync(join(docsDir(), "manifest.json"), "utf8")).toBe(before);
+  expect(second.c.out).toMatch(/0 written/);
+});
+
+it("says in its summary, and only there, that the store is stale", async () => {
+  writeFileSync(
+    join(checkout(), ".git/refs/heads/main"),
+    `${"f".repeat(40)}\n`,
+  );
+  const { c, io } = capture();
+  expect(await main(["docs", "tiny"], io)).toBe(0);
+  expect(c.out).toMatch(/stale/);
+  expect(readFileSync(join(docsDir(), "README.md"), "utf8")).not.toMatch(
+    /stale/i,
+  );
+});
+
+it("takes an explicit --out outside the checkout", async () => {
+  const out = join(tmpdir(), `hakutaku-docs-out-${process.pid}`);
+  rmSync(out, { recursive: true, force: true });
+  try {
+    const { io } = capture();
+    expect(await main(["docs", "tiny", "--out", out], io)).toBe(0);
+    expect(existsSync(join(out, "README.md"))).toBe(true);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+it("refuses a default directory reached through a symlink, with exit 1", async () => {
+  symlinkSync(tmpdir(), join(checkout(), "docs"));
+  const { c, io } = capture();
+  expect(await main(["docs", "tiny"], io)).toBe(1);
+  expect(c.err).toMatch(/symlink/);
+});
+
+it("refuses an unmarked file, then with --force goes on and leaves it alone", async () => {
+  mkdirSync(docsDir(), { recursive: true });
+  writeFileSync(join(docsDir(), "README.md"), "hand-written\n");
+  const refused = capture();
+  expect(await main(["docs", "tiny"], refused.io)).toBe(1);
+  expect(refused.c.err).toContain("README.md");
+  expect(existsSync(join(docsDir(), "manifest.json"))).toBe(false);
+
+  const forced = capture();
+  expect(await main(["docs", "tiny", "--force"], forced.io)).toBe(0);
+  expect(readFileSync(join(docsDir(), "README.md"), "utf8")).toBe(
+    "hand-written\n",
+  );
+  expect(existsSync(join(docsDir(), "manifest.json"))).toBe(true);
+  expect(forced.c.out).toMatch(/left alone.*README\.md/s);
+});
