@@ -24,7 +24,7 @@ import {
 } from "./pages/architecture.js";
 import { componentPagePaths, componentPages } from "./pages/technical.js";
 import { usagePage } from "./pages/usage.js";
-import { type SlotRecord, Slots } from "./slots.js";
+import { type SlotRecord, Slots, slotKey } from "./slots.js";
 
 export {
   type ExplainProblem,
@@ -44,7 +44,14 @@ export {
   scanOutput,
   shownPath,
 } from "./output.js";
-export type { SlotRecord, SlotStatus } from "./slots.js";
+export type {
+  MovedExplanation,
+  OrphanExplanation,
+  SlotRecord,
+  SlotStatus,
+} from "./slots.js";
+
+import type { MovedExplanation, OrphanExplanation } from "./slots.js";
 
 export const MANIFEST_SCHEMA = 1;
 
@@ -64,6 +71,8 @@ export type DocsOut =
       files: PlannedFile[];
       builtCommit: string;
       slots: readonly SlotRecord[];
+      moved: readonly MovedExplanation[];
+      orphans: readonly OrphanExplanation[];
       problems: readonly ExplainProblem[];
     }
   | { ok: false; error: ToolError };
@@ -84,7 +93,18 @@ const FIXED_PAGES: readonly string[] = [
 export function slotsFor(facts: Facts, read: ExplainRead): Slots {
   const components = componentPagePaths(facts);
   const pages = new Set([...FIXED_PAGES, ...components.values()]);
-  return new Slots(facts, read, pages, components);
+  return new Slots(facts, read, pages, components, slotTargets(facts));
+}
+
+// Every slot of both levels, as the pages place them.
+function slotTargets(facts: Facts) {
+  return [
+    { kind: "summary" as const, target: `${facts.repo}:` },
+    ...facts.components.map((c) => ({
+      kind: "summary" as const,
+      target: c.id,
+    })),
+  ];
 }
 
 export function buildDocs(input: DocsInput): DocsOut {
@@ -95,6 +115,16 @@ export function buildDocs(input: DocsInput): DocsOut {
   const slots = slotsFor(facts, read);
   // every page is built, so every slot is known, then only the levels asked for are written
   const built = levelPages(facts, slots);
+  const planned = slotTargets(facts)
+    .map((t) => slotKey(t.kind, t.target))
+    .sort();
+  const rendered = slots
+    .all()
+    .map((s) => s.key)
+    .sort();
+  if (JSON.stringify(planned) !== JSON.stringify(rendered)) {
+    throw new Error("the pages place other slots than slotTargets plans");
+  }
   const pages = built.filter((p) => {
     const level = levelOf(p.path);
     return level === null || input.levels.includes(level);
@@ -113,6 +143,8 @@ export function buildDocs(input: DocsInput): DocsOut {
     files,
     builtCommit: facts.builtCommit,
     slots: slots.all(),
+    moved: slots.moved(),
+    orphans: slots.orphans(),
     problems: read.problems,
   };
 }

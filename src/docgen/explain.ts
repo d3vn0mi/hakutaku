@@ -3,12 +3,13 @@
 // at most MAX_EXPLAIN_BYTES of valid UTF-8, and starts with front matter in a fixed form:
 //
 //   ---
-//   { "key": "<key>", "hash": "<64 hex>" }
+//   { "key": "<key>", "hash": "<64 hex>", "target": "<stable ID>" }
 //   ---
 //   <body, in Markdown>
 //
-// The JSON object holds exactly the keys hakutaku knows, and the key is the file's name without
-// ".md". A file that breaks a rule is reported, left alone, and its body never shown.
+// The JSON object holds only the keys hakutaku knows; key and hash are required, and the key is
+// the file's name without ".md". target, the stable ID the slot is about, lets an explanation
+// follow its target through a rename. A file that breaks a rule is reported, left alone, and its body never shown.
 import {
   closeSync,
   constants,
@@ -19,16 +20,17 @@ import {
   readSync,
 } from "node:fs";
 import { join } from "node:path";
-import { comparePaths } from "../model/index.js";
+import { comparePaths, parseId } from "../model/index.js";
 
 export const MAX_EXPLAIN_BYTES = 64 * 1024;
 export const KEY = /^[a-z0-9_-]{1,120}$/;
 const HASH = /^[0-9a-f]{64}$/;
-const FIELDS: ReadonlySet<string> = new Set(["key", "hash"]);
+const FIELDS: ReadonlySet<string> = new Set(["key", "hash", "target"]);
 
 export interface Explanation {
   key: string;
   hash: string;
+  target?: string; // a stable ID, when the file names one
   body: string;
 }
 
@@ -143,5 +145,15 @@ export function parseExplain(
   if (typeof hash !== "string" || !HASH.test(hash)) {
     return "the front matter's hash is not 64 lowercase hex characters";
   }
-  return { key, hash, body: lines.slice(close + 1).join("\n") };
+  const target = Object.hasOwn(fields, "target") ? fields.target : undefined;
+  if (
+    target !== undefined &&
+    (typeof target !== "string" || parseId(target) === null)
+  ) {
+    return "the front matter's target is not a stable ID";
+  }
+  const body = lines.slice(close + 1).join("\n");
+  return target === undefined
+    ? { key, hash, body }
+    : { key, hash, target, body };
 }

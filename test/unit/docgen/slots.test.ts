@@ -137,6 +137,18 @@ describe("parseExplain", () => {
     expect(typeof parseExplain(name, bytes(text))).toBe("string");
   });
 
+  it("reads an optional target, which must be a stable ID", () => {
+    const text = `---\n${JSON.stringify({ key, hash: HASH, target: "r:lib/" })}\n---\nx`;
+    expect(parseExplain(name, bytes(text))).toEqual({
+      key,
+      hash: HASH,
+      target: "r:lib/",
+      body: "x",
+    });
+    const bad = `---\n${JSON.stringify({ key, hash: HASH, target: "lib/" })}\n---\nx`;
+    expect(typeof parseExplain(name, bytes(bad))).toBe("string");
+  });
+
   it("refuses bytes that are not UTF-8", () => {
     const bad = new Uint8Array([...bytes(file(key, HASH, "")), 0xff, 0xfe]);
     expect(parseExplain(name, bad)).toBe("not valid UTF-8");
@@ -275,5 +287,133 @@ describe("buildDocs", () => {
     expect(built.files.some((f) => f.path.startsWith("technical/"))).toBe(
       false,
     );
+  });
+});
+
+describe("renames and orphans", () => {
+  // tiny, with old/a.ts and old/b.ts renamed into lib/, and lib/kepler.ts renamed to
+  // lib/orbit.ts, as tiny already holds
+  const renamed = () => {
+    const c = tinyContent();
+    c.renames = [
+      {
+        old_path: "lib/kepler.ts",
+        new_path: "lib/orbit.ts",
+        commit_sha: "b".repeat(40),
+      },
+      {
+        old_path: "old/a.ts",
+        new_path: "lib/units.ts",
+        commit_sha: "c".repeat(40),
+      },
+      {
+        old_path: "old/b.ts",
+        new_path: "lib/consts.ts",
+        commit_sha: "c".repeat(40),
+      },
+      {
+        old_path: "split/a.ts",
+        new_path: "lib/units.ts",
+        commit_sha: "d".repeat(40),
+      },
+      {
+        old_path: "split/b.ts",
+        new_path: "app/main.ts",
+        commit_sha: "d".repeat(40),
+      },
+    ];
+    const out = gatherFacts(
+      fixedHost({ tiny: miniStore(c) }),
+      "tiny",
+      (err) => {
+        throw err;
+      },
+    );
+    if (!out.ok) throw new Error(out.error.message);
+    return out.facts;
+  };
+  const explained = (target: string, body: string): ExplainRead => {
+    const key = slotKey("summary", target);
+    return {
+      explanations: new Map([[key, { key, hash: HASH, target, body }]]),
+      problems: [],
+    };
+  };
+  const libPage = (facts: Facts, read: ExplainRead) => {
+    const slots = slotsFor(facts, read);
+    const lib = facts.components.find((c) => c.path === "lib/");
+    if (lib === undefined) throw new Error("no lib/");
+    const files = [...facts.ix.files.values()].filter(
+      (f) => f.componentId === facts.ix.componentByPath.get("lib/")?.id,
+    );
+    const out = slots.render(
+      "technical/lib/README.md",
+      "summary",
+      lib.id,
+      files,
+      2,
+    );
+    return { slots, out: out.join("\n") };
+  };
+
+  it("maps a renamed file, and a definition in it, to the new path", () => {
+    const slots = slotsFor(renamed(), NO_EXPLANATIONS);
+    expect(slots.renamedTarget("tiny:lib/kepler.ts")).toBe("tiny:lib/orbit.ts");
+    expect(slots.renamedTarget("tiny:lib/kepler.ts#solve")).toBe(
+      "tiny:lib/orbit.ts#solve",
+    );
+    expect(slots.renamedTarget("tiny:lib/none.ts")).toBe(null);
+  });
+
+  it("maps a component whose files all moved into one component", () => {
+    const slots = slotsFor(renamed(), NO_EXPLANATIONS);
+    expect(slots.renamedTarget("tiny:old/")).toBe("tiny:lib/");
+    // split/ went to two components, so it maps to none
+    expect(slots.renamedTarget("tiny:split/")).toBe(null);
+  });
+
+  it("moves an explanation of a renamed target to its new slot, marked stale", () => {
+    const facts = renamed();
+    const { slots, out } = libPage(
+      facts,
+      explained("tiny:old/", "Moved text."),
+    );
+    expect(out).toContain(`> ${STALE_NOTE}`);
+    expect(out).toContain("> Moved text\\.");
+    expect(slots.all()[0]?.status).toBe("stale");
+    expect(slots.moved()).toEqual([
+      {
+        file: `${slotKey("summary", "tiny:old/")}.md`,
+        from: "tiny:old/",
+        to: slotKey("summary", "tiny:lib/"),
+      },
+    ]);
+    expect(slots.orphans()).toEqual([]);
+  });
+
+  it("keeps a slot's own explanation over one moved to it", () => {
+    const facts = renamed();
+    const own = slotKey("summary", "tiny:lib/");
+    const read = explained("tiny:old/", "Moved text.");
+    read.explanations.set(own, { key: own, hash: HASH, body: "Own text." });
+    const { slots, out } = libPage(facts, read);
+    expect(out).toContain("> Own text\\.");
+    expect(out).not.toContain("Moved");
+    expect(slots.orphans().map((o) => o.file)).toEqual([
+      `${slotKey("summary", "tiny:old/")}.md`,
+    ]);
+  });
+
+  it("lists an explanation with no slot and no rename as orphaned", () => {
+    const facts = renamed();
+    const gone = explained("tiny:gone/", "Gone.");
+    const noTarget = slotKey("summary", "tiny:nowhere/");
+    gone.explanations.set(noTarget, { key: noTarget, hash: HASH, body: "x" });
+    const { slots, out } = libPage(facts, gone);
+    expect(out).not.toContain("Gone");
+    expect(slots.orphans()).toEqual([
+      { file: `${slotKey("summary", "tiny:gone/")}.md`, target: "tiny:gone/" },
+      { file: `${noTarget}.md`, target: null },
+    ]);
   });
 });

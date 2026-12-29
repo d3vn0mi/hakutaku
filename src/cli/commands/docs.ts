@@ -130,6 +130,16 @@ async function run(argv: string[], io: CliIO): Promise<number> {
     lines.push(
       `explanations: ${counted.fresh} fresh, ${counted.stale} stale, ${counted.missing} missing`,
     );
+    for (const moved of built.moved) {
+      lines.push(
+        `${EXPLAIN_DIR}/${moved.file}: its target ${moved.from} was renamed; shown, marked stale, in the slot ${moved.to}`,
+      );
+    }
+    for (const orphan of built.orphans) {
+      lines.push(
+        `${EXPLAIN_DIR}/${orphan.file}: orphaned, no slot has its key${orphan.target === null ? "" : ` or its target ${orphan.target}`}; it is left alone`,
+      );
+    }
     for (const problem of built.problems) {
       lines.push(
         `${EXPLAIN_DIR}/${problem.file}: ${problem.reason}; it is left alone and not shown`,

@@ -271,3 +271,17 @@ it("leaves every file of explain/ as it found it", async () => {
     ["notes.txt", "sub", "summary-lib-00000000.md"].sort(),
   );
 });
+
+it("reports an orphaned explanation and leaves its file alone", async () => {
+  const explain = join(docsDir(), "explain");
+  mkdirSync(explain, { recursive: true });
+  const key = "summary-gone-00000000";
+  const text = `---\n${JSON.stringify({ key, hash: "a".repeat(64), target: "tiny:gone/" })}\n---\nOld.`;
+  writeFileSync(join(explain, `${key}.md`), text);
+  const run = capture();
+  expect(await main(["docs", "tiny"], run.io)).toBe(0);
+  expect(run.c.out).toContain(
+    `explain/${key}.md: orphaned, no slot has its key or its target tiny:gone/; it is left alone`,
+  );
+  expect(readFileSync(join(explain, `${key}.md`), "utf8")).toBe(text);
+});
