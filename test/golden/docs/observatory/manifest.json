@@ -18,6 +18,26 @@
       "path": "architecture/overview.md",
       "level": "architecture",
       "title": "Architecture overview"
+    },
+    {
+      "path": "architecture/entry-points.md",
+      "level": "architecture",
+      "title": "Entry points"
+    },
+    {
+      "path": "architecture/data-flows.md",
+      "level": "architecture",
+      "title": "Data flows"
+    },
+    {
+      "path": "architecture/quality.md",
+      "level": "architecture",
+      "title": "Quality"
+    },
+    {
+      "path": "architecture/limits.md",
+      "level": "architecture",
+      "title": "Limits"
     }
   ],
   "kept": []

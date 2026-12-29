@@ -9,7 +9,13 @@ import { type Facts, gatherFacts } from "./facts.js";
 import { JSON_MARKER, markdownFile } from "./marker.js";
 import { type Level, levelOf, type PlannedFile } from "./output.js";
 import { lines, type Page } from "./page.js";
-import { overviewPage } from "./pages/architecture.js";
+import {
+  dataFlowsPage,
+  entryPointsPage,
+  limitsPage,
+  overviewPage,
+  qualityPage,
+} from "./pages/architecture.js";
 
 export {
   applyOutput,
@@ -59,7 +65,13 @@ export function buildDocs(input: DocsInput): DocsOut {
 
 // Every page of both levels, in reading order.
 function levelPages(facts: Facts): Page[] {
-  return [overviewPage(facts)];
+  return [
+    overviewPage(facts),
+    entryPointsPage(facts),
+    dataFlowsPage(facts),
+    qualityPage(facts),
+    limitsPage(facts),
+  ];
 }
 
 const LEVEL_TITLE: Record<Level, string> = {

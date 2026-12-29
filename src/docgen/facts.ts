@@ -1,6 +1,6 @@
 // The facts the docs are written from, read once per run from the repo's store through the query
 // layer: the overview answer's tallies uncapped, the imports between components, the entry
-// points and the cycles. Every list is in the order the tools give it.
+// points, the cycles and code_rules' findings. Every list is in the order the tools give it.
 import type { Id, RepoId } from "../model/index.js";
 import {
   componentImports,
@@ -10,11 +10,13 @@ import {
   type RepoTallies,
   repoTallies,
 } from "../query/overview.js";
+import { queryRules } from "../query/rules.js";
 import { type StoreIndex, storeIndex } from "../query/store-index.js";
 import type { Store } from "../store/index.js";
 import {
   type Host,
   type OverviewRepoAnswer,
+  type RulesAnswer,
   runTool,
   type ToolError,
 } from "../tools/index.js";
@@ -32,6 +34,7 @@ export interface ComponentFacts {
 export interface EntryPointFacts {
   id: Id; // the file, or the definition the manifest names
   file: string;
+  qualname: string | null; // the definition's, when the manifest names one
   kind: string;
   via: string; // the manifest's path
   line: number;
@@ -47,6 +50,10 @@ export interface Facts {
   dependsOn: Array<{ from: string; to: string; imports: number }>; // component paths
   entryPoints: EntryPointFacts[];
   cycles: Id[][];
+  // code_rules' findings, unpaged, in its order: cycles with the chain that closes them and
+  // imports that break a rule. rulesRead says whether the build read a rules file.
+  findings: RulesAnswer["findings"];
+  rulesRead: boolean;
 }
 
 export type FactsOut =
@@ -111,11 +118,14 @@ export function gatherFacts(
             ? ix.idOfFile(row.file_id)
             : ix.idOfDef(row.def_id),
         file: pathOf(ix, row.file_id),
+        qualname: row.def_id === null ? null : defAt(ix, row.def_id).qualname,
         kind: row.kind,
         via: pathOf(ix, row.manifest_file_id),
         line: row.manifest_line,
       })),
       cycles: cyclesOf(store, ix, Number.POSITIVE_INFINITY).top,
+      findings: rulesFindings(store, repo, answer.builtCommit),
+      rulesRead: store.meta.rulesHash !== "",
     },
   };
 }
@@ -125,4 +135,28 @@ function pathOf(ix: StoreIndex, fileId: number): string {
   if (file === undefined)
     throw new RangeError(`the store has no file ${fileId}`);
   return file.path;
+}
+
+function defAt(ix: StoreIndex, defId: number) {
+  const def = ix.defs.get(defId);
+  if (def === undefined)
+    throw new RangeError(`the store has no definition ${defId}`);
+  return def;
+}
+
+// code_rules' answer before paging, which runTool does: limit only pages, so the query reads the
+// store's every finding whatever it is. Its freshness is not part of the docs, so the context says
+// fresh; only the findings are kept.
+function rulesFindings(
+  store: Store,
+  repo: RepoId,
+  builtCommit: string,
+): RulesAnswer["findings"] {
+  const out = queryRules(
+    store,
+    { repo, limit: 500 },
+    { repo, builtCommit, stale: false, snippets: false },
+  );
+  if (!out.ok) throw new Error(`code_rules failed: ${out.error.message}`);
+  return out.answer.findings;
 }

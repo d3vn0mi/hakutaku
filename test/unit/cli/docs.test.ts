@@ -185,5 +185,11 @@ it("with --level technical writes no architecture page and keeps one already the
     readFileSync(join(docsDir(), "manifest.json"), "utf8"),
   );
   expect(manifest.levels).toEqual(["technical"]);
-  expect(manifest.kept).toEqual(["architecture/overview.md"]);
+  expect(manifest.kept).toEqual([
+    "architecture/data-flows.md",
+    "architecture/entry-points.md",
+    "architecture/limits.md",
+    "architecture/overview.md",
+    "architecture/quality.md",
+  ]);
 });

@@ -1,0 +1,202 @@
+// The pages of the docs, on the tiny store's facts: what each page lists, in which order, and
+// what it says when the map holds nothing for a section.
+import { describe, expect, it } from "vitest";
+import { type Facts, gatherFacts } from "../../../src/docgen/facts.js";
+import {
+  dataFlowsPage,
+  entryPointsPage,
+  limitsPage,
+  qualityPage,
+} from "../../../src/docgen/pages/architecture.js";
+import type { StoreContent } from "../../../src/store/index.js";
+import { fixedHost } from "../../helpers/fixed-host.js";
+import { emptyContent, miniStore } from "../../helpers/mini-store.js";
+import { type TinyOptions, tinyContent } from "../../helpers/tiny.js";
+
+const factsOf = (content: StoreContent, repo = "tiny"): Facts => {
+  const host = fixedHost({ [repo]: miniStore(content) });
+  const out = gatherFacts(host, repo, (err) => {
+    throw err;
+  });
+  if (!out.ok) throw new Error(out.error.message);
+  return out.facts;
+};
+const tiny = (opts?: TinyOptions) => factsOf(tinyContent(opts));
+
+// Text with its Markdown escapes taken out, as a reader sees it.
+const plain = (s: string): string => s.replace(/\\([!-/:-@[-`{-~])/g, "$1");
+
+// The lines of a body between a "## " heading and the next one.
+const section = (body: string, heading: string): string => {
+  const start = body.indexOf(`\n## ${heading}\n`);
+  if (start < 0) throw new Error(`no section ${heading}`);
+  const next = body.indexOf("\n## ", start + 1);
+  return body.slice(start, next < 0 ? undefined : next);
+};
+
+describe("entry-points.md", () => {
+  it("lists each entry point with its kind and the manifest line that launches it", () => {
+    const page = entryPointsPage(tiny());
+    expect(page.path).toBe("architecture/entry-points.md");
+    expect(page.body.startsWith("# Entry points\n")).toBe(true);
+    expect(page.body).toContain(
+      "| `app/main.ts` | `bin` | command installed by the package | `package.json` line 3 |",
+    );
+    expect(page.body).toContain(
+      "| `scripts/sync-` | `executable` | executable file with a shebang | `scripts/sync-` line 1 |",
+    );
+    // dev scripts are not entry points
+    expect(page.body).not.toContain("dev-script");
+    expect(page.body).toContain("2 entry points");
+  });
+
+  it("says when the map found none", () => {
+    const page = entryPointsPage({ ...tiny(), entryPoints: [] });
+    expect(page.body).toContain("The map found no entry point.");
+    expect(page.body).not.toContain("| ---");
+  });
+});
+
+describe("quality.md", () => {
+  it("lists each cycle with the chain of imports that closes it", () => {
+    const body = qualityPage(tiny()).body;
+    const cycles = section(body, "Import cycles");
+    expect(cycles).toContain("`lib/consts.ts`, `lib/units.ts`");
+    expect(cycles).toContain(
+      "1. `lib/consts.ts` imports `lib/units.ts` at its line 1",
+    );
+    expect(cycles).toContain(
+      "2. `lib/units.ts` imports `lib/consts.ts` at its line 1",
+    );
+  });
+
+  it("lists each broken rule with its severity and chain", () => {
+    const body = qualityPage(tiny()).body;
+    const rules = section(body, "Broken rules");
+    expect(rules).toContain("`lib-not-app`");
+    expect(rules).toContain("error");
+    expect(rules).toContain(
+      "1. `lib/loader.ts` imports `app/main.ts` at its line 1",
+    );
+  });
+
+  it("lists hotspots from the mark up, with their score and commits", () => {
+    const body = qualityPage(tiny()).body;
+    const hot = section(body, "Hotspots");
+    expect(hot).toContain("| `lib/orbit.ts` | 1 | 5 |");
+  });
+
+  it("orders the sections cycles, broken rules, hotspots", () => {
+    const body = qualityPage(tiny()).body;
+    const at = (h: string) => body.indexOf(`\n## ${h}\n`);
+    expect(at("Import cycles")).toBeGreaterThan(0);
+    expect(at("Broken rules")).toBeGreaterThan(at("Import cycles"));
+    expect(at("Hotspots")).toBeGreaterThan(at("Broken rules"));
+  });
+
+  it("says no rules file was read when the build had none", () => {
+    const body = qualityPage(factsOf(emptyContent("e"), "e")).body;
+    expect(section(body, "Import cycles")).toContain(
+      "The map holds no import cycle.",
+    );
+    expect(section(body, "Broken rules")).toContain(
+      "The build read no rules file, so no rule was checked.",
+    );
+    expect(section(body, "Hotspots")).toContain(
+      "No production file scores 0.35 or more.",
+    );
+  });
+
+  it("says no rule is broken when a rules file was read", () => {
+    const content = emptyContent("e");
+    const [meta] = content.meta;
+    if (meta === undefined) throw new Error("no meta");
+    content.meta = [{ ...meta, rules_hash: "a".repeat(64) }];
+    const body = qualityPage(factsOf(content, "e")).body;
+    expect(section(body, "Broken rules")).toContain(
+      "No import breaks a rule of the rules file.",
+    );
+  });
+});
+
+describe("limits.md", () => {
+  it("gives each language its compiler tier and its blind spots", () => {
+    const body = plain(limitsPage(tiny({ tiers: {} })).body);
+    const ts = section(body, "TypeScript");
+    expect(ts).toContain(
+      "no compiler ran for TypeScript in this build (scip-typescript fell back), so no site is bound",
+    );
+    expect(ts).not.toContain("A compiler ran");
+    const shell = section(body, "shell");
+    expect(shell).toContain("hakutaku has no compiler tier for shell.");
+    expect(shell).toContain(
+      "shell callers are name matches in the file and the files that source it",
+    );
+  });
+
+  it("says when the compiler ran", () => {
+    const body = limitsPage(
+      tiny({ tiers: { "scip-typescript": "ran", "scip-python": "ran" } }),
+    ).body;
+    expect(section(body, "TypeScript")).toContain(
+      "A compiler ran for TypeScript in this build.",
+    );
+  });
+
+  it("puts a line more than one language carries once, across the map", () => {
+    const raw = limitsPage(
+      tiny({
+        coverage: {
+          shadowedPython: [
+            {
+              path: "py/b/pkg.py",
+              name: "pkg",
+              by: "root",
+              heldBy: "py/a/pkg.py",
+            },
+          ],
+          denied: 2,
+        },
+      }),
+    ).body;
+    const body = plain(raw);
+    const shadowed = "Python module is shadowed by an earlier import root";
+    expect(body.split(shadowed).length - 1).toBe(1);
+    expect(section(body, "Across the map")).toContain(shadowed);
+    const across = section(body, "Across the map");
+    // the import answers' longer line stands for the search answer's shorter one
+    expect(across).toContain(
+      "2 denylisted files are left out of the map, with their imports",
+    );
+    expect(across.split("2 denylisted files are left out").length - 1).toBe(1);
+  });
+
+  it("keeps a line one language carries in that language's section", () => {
+    const body = plain(limitsPage(tiny({ tiers: {} })).body);
+    expect(section(body, "Python")).toContain(
+      "no compiler ran for Python in this build",
+    );
+    expect(body.split("no compiler ran for Python").length - 1).toBe(2);
+    expect(section(body, "Across the map")).not.toContain("no compiler ran");
+  });
+
+  it("lists the languages in the order the overview gives them", () => {
+    const body = limitsPage(tiny()).body;
+    const order = ["Python", "shell", "TypeScript"].map((h) =>
+      body.indexOf(`\n## ${h}\n`),
+    );
+    expect(order.every((i) => i > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+});
+
+describe("data-flows.md", () => {
+  it("opens with the page-wide disclaimer and says no flow is written yet", () => {
+    const page = dataFlowsPage(tiny());
+    expect(page.path).toBe("architecture/data-flows.md");
+    const [title, , disclaimer] = page.body.split("\n");
+    expect(title).toBe("# Data flows");
+    expect(disclaimer).toMatch(/^> \*\*Inferred\.\*\* /);
+    expect(page.body).toContain("No data flow is written yet.");
+  });
+});

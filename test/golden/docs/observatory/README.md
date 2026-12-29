@@ -6,3 +6,7 @@ Written by hakutaku from its map of commit `5f7b72a77e7a`. The facts on these pa
 ## Architecture
 
 - [Architecture overview](architecture/overview.md)
+- [Entry points](architecture/entry-points.md)
+- [Data flows](architecture/data-flows.md)
+- [Quality](architecture/quality.md)
+- [Limits](architecture/limits.md)
