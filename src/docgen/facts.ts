@@ -1,0 +1,128 @@
+// The facts the docs are written from, read once per run from the repo's store through the query
+// layer: the overview answer's tallies uncapped, the imports between components, the entry
+// points and the cycles. Every list is in the order the tools give it.
+import type { Id, RepoId } from "../model/index.js";
+import {
+  componentImports,
+  cyclesOf,
+  type EntryPointRow,
+  entryPointRows,
+  type RepoTallies,
+  repoTallies,
+} from "../query/overview.js";
+import { type StoreIndex, storeIndex } from "../query/store-index.js";
+import type { Store } from "../store/index.js";
+import {
+  type Host,
+  type OverviewRepoAnswer,
+  runTool,
+  type ToolError,
+} from "../tools/index.js";
+
+export interface ComponentFacts {
+  id: Id;
+  path: string; // ends with "/"
+  files: number;
+  tests: number;
+  lines: number;
+  coreFiles: number;
+  entryPoints: number;
+}
+
+export interface EntryPointFacts {
+  id: Id; // the file, or the definition the manifest names
+  file: string;
+  kind: string;
+  via: string; // the manifest's path
+  line: number;
+}
+
+export interface Facts {
+  repo: RepoId;
+  builtCommit: string; // 12 hex
+  store: Store;
+  ix: StoreIndex;
+  tallies: RepoTallies;
+  components: ComponentFacts[];
+  dependsOn: Array<{ from: string; to: string; imports: number }>; // component paths
+  entryPoints: EntryPointFacts[];
+  cycles: Id[][];
+}
+
+export type FactsOut =
+  | { ok: true; facts: Facts }
+  | { ok: false; error: ToolError };
+
+export function gatherFacts(
+  host: Host,
+  repo: RepoId,
+  onInternalError: (err: unknown) => void,
+): FactsOut {
+  const overview = runTool(
+    host,
+    null,
+    "code_overview",
+    { repo },
+    onInternalError,
+  );
+  if (!overview.ok) return { ok: false, error: overview.error };
+  const answer = overview.answer as OverviewRepoAnswer;
+  const store = host.open(null, repo);
+  if ("code" in store) {
+    return {
+      ok: false,
+      error:
+        store.code === "not_built"
+          ? {
+              code: "not_built",
+              message: "no usable store",
+              reason: store.reason,
+            }
+          : { code: "unknown_repo", message: `unknown repo ${repo}` },
+    };
+  }
+  const ix = storeIndex(store);
+  const tallies = repoTallies(ix);
+  return {
+    ok: true,
+    facts: {
+      repo,
+      builtCommit: answer.builtCommit,
+      store,
+      ix,
+      tallies,
+      components: tallies.components.map(({ component, tally }) => ({
+        id: ix.idOfComponent(component.id),
+        path: component.path,
+        files: component.files,
+        tests: component.tests,
+        lines: component.lines,
+        coreFiles: tally.coreFiles,
+        entryPoints: tally.entryPoints,
+      })),
+      dependsOn: componentImports(ix).map((d) => ({
+        from: d.from.path,
+        to: d.to.path,
+        imports: d.imports,
+      })),
+      entryPoints: entryPointRows(store, ix).map((row: EntryPointRow) => ({
+        id:
+          row.def_id === null
+            ? ix.idOfFile(row.file_id)
+            : ix.idOfDef(row.def_id),
+        file: pathOf(ix, row.file_id),
+        kind: row.kind,
+        via: pathOf(ix, row.manifest_file_id),
+        line: row.manifest_line,
+      })),
+      cycles: cyclesOf(store, ix, Number.POSITIVE_INFINITY).top,
+    },
+  };
+}
+
+function pathOf(ix: StoreIndex, fileId: number): string {
+  const file = ix.files.get(fileId);
+  if (file === undefined)
+    throw new RangeError(`the store has no file ${fileId}`);
+  return file.path;
+}

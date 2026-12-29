@@ -158,3 +158,32 @@ it("refuses an unmarked file, then with --force goes on and leaves it alone", as
   expect(existsSync(join(docsDir(), "manifest.json"))).toBe(true);
   expect(forced.c.out).toMatch(/left alone.*README\.md/s);
 });
+
+it("writes the architecture overview with its component diagram, linked from the index", async () => {
+  const { io } = capture();
+  expect(await main(["docs", "tiny"], io)).toBe(0);
+  const overview = readFileSync(
+    join(docsDir(), "architecture/overview.md"),
+    "utf8",
+  );
+  expect(overview.startsWith(`${MARKER}\n# Architecture overview\n`)).toBe(
+    true,
+  );
+  expect(overview).toContain("```mermaid\nflowchart LR\n");
+  expect(readFileSync(join(docsDir(), "README.md"), "utf8")).toContain(
+    "[Architecture overview](architecture/overview.md)",
+  );
+});
+
+it("with --level technical writes no architecture page and keeps one already there", async () => {
+  expect(await main(["docs", "tiny"], capture().io)).toBe(0);
+  expect(
+    await main(["docs", "tiny", "--level", "technical"], capture().io),
+  ).toBe(0);
+  expect(existsSync(join(docsDir(), "architecture/overview.md"))).toBe(true);
+  const manifest = JSON.parse(
+    readFileSync(join(docsDir(), "manifest.json"), "utf8"),
+  );
+  expect(manifest.levels).toEqual(["technical"]);
+  expect(manifest.kept).toEqual(["architecture/overview.md"]);
+});
