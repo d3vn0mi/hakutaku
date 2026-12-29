@@ -38,6 +38,101 @@
       "path": "architecture/limits.md",
       "level": "architecture",
       "title": "Limits"
+    },
+    {
+      "path": "technical/web-src-orbits/README.md",
+      "level": "technical",
+      "title": "Component web/src/orbits/"
+    },
+    {
+      "path": "technical/sim-src-observatory-ephemeris/README.md",
+      "level": "technical",
+      "title": "Component sim/src/observatory/ephemeris/"
+    },
+    {
+      "path": "technical/web-src-sky/README.md",
+      "level": "technical",
+      "title": "Component web/src/sky/"
+    },
+    {
+      "path": "technical/scripts/README.md",
+      "level": "technical",
+      "title": "Component scripts/"
+    },
+    {
+      "path": "technical/web-src-api/README.md",
+      "level": "technical",
+      "title": "Component web/src/api/"
+    },
+    {
+      "path": "technical/sim-src-observatory-catalog/README.md",
+      "level": "technical",
+      "title": "Component sim/src/observatory/catalog/"
+    },
+    {
+      "path": "technical/web-src-time/README.md",
+      "level": "technical",
+      "title": "Component web/src/time/"
+    },
+    {
+      "path": "technical/web-src-plugins/README.md",
+      "level": "technical",
+      "title": "Component web/src/plugins/"
+    },
+    {
+      "path": "technical/plugins-aurora/README.md",
+      "level": "technical",
+      "title": "Component plugins/aurora/"
+    },
+    {
+      "path": "technical/web-src-format/README.md",
+      "level": "technical",
+      "title": "Component web/src/format/"
+    },
+    {
+      "path": "technical/sim-src-observatory/README.md",
+      "level": "technical",
+      "title": "Component sim/src/observatory/"
+    },
+    {
+      "path": "technical/sim-src-observatory-sky/README.md",
+      "level": "technical",
+      "title": "Component sim/src/observatory/sky/"
+    },
+    {
+      "path": "technical/web-src-cli/README.md",
+      "level": "technical",
+      "title": "Component web/src/cli/"
+    },
+    {
+      "path": "technical/sim-src-observatory-tools/README.md",
+      "level": "technical",
+      "title": "Component sim/src/observatory/tools/"
+    },
+    {
+      "path": "technical/web-app/README.md",
+      "level": "technical",
+      "title": "Component web/app/"
+    },
+    {
+      "path": "technical/web/README.md",
+      "level": "technical",
+      "title": "Component web/"
+    },
+    {
+      "path": "technical/web-scripts/README.md",
+      "level": "technical",
+      "title": "Component web/scripts/"
+    },
+    {
+      "path": "technical/sim-tests/README.md",
+      "level": "technical",
+      "title": "Component sim/tests/"
+    },
+    {
+      "path": "technical/web-src-testing/README.md",
+      "level": "technical",
+      "title": "Component web/src/testing/"
     }
   ],
   "kept": []

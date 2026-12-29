@@ -1,6 +1,7 @@
 // hakutaku docs: two levels of Markdown documentation for a registered repo, from its store
-// alone. Facts come through runTool, as `hakutaku query` gives them, so the docs say what the
-// tools say. No model call, no network, no git: the store in, files out.
+// alone. Facts come from the query layer the tools answer from (code_overview through runTool;
+// the rules, callers and tallies from the query functions before paging), so the docs say what
+// the tools say. No model call, no network, no git: the store in, files out.
 import type { RepoId } from "../model/index.js";
 import type { Host, ToolError } from "../tools/index.js";
 import { HAKUTAKU_VERSION } from "../version.js";
@@ -16,6 +17,7 @@ import {
   overviewPage,
   qualityPage,
 } from "./pages/architecture.js";
+import { componentPages } from "./pages/technical.js";
 
 export {
   applyOutput,
@@ -71,6 +73,7 @@ function levelPages(facts: Facts): Page[] {
     dataFlowsPage(facts),
     qualityPage(facts),
     limitsPage(facts),
+    ...componentPages(facts),
   ];
 }
 

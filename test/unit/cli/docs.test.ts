@@ -185,6 +185,11 @@ it("with --level technical writes no architecture page and keeps one already the
     readFileSync(join(docsDir(), "manifest.json"), "utf8"),
   );
   expect(manifest.levels).toEqual(["technical"]);
+  expect(
+    manifest.pages.every(
+      (p: { level: string | null }) => p.level !== "architecture",
+    ),
+  ).toBe(true);
   expect(manifest.kept).toEqual([
     "architecture/data-flows.md",
     "architecture/entry-points.md",
@@ -192,4 +197,35 @@ it("with --level technical writes no architecture page and keeps one already the
     "architecture/overview.md",
     "architecture/quality.md",
   ]);
+});
+
+it("with --level architecture writes no technical page and keeps one already there", async () => {
+  expect(await main(["docs", "tiny"], capture().io)).toBe(0);
+  expect(
+    await main(["docs", "tiny", "--level", "architecture"], capture().io),
+  ).toBe(0);
+  expect(existsSync(join(docsDir(), "technical/lib/README.md"))).toBe(true);
+  const manifest = JSON.parse(
+    readFileSync(join(docsDir(), "manifest.json"), "utf8"),
+  );
+  expect(manifest.levels).toEqual(["architecture"]);
+  expect(
+    manifest.pages.every(
+      (p: { level: string | null }) => p.level !== "technical",
+    ),
+  ).toBe(true);
+  expect(manifest.kept).toEqual([
+    "technical/app/README.md",
+    "technical/lib/README.md",
+    "technical/py/README.md",
+    "technical/scripts/README.md",
+  ]);
+});
+
+it("with --level architecture on a fresh directory writes no technical page", async () => {
+  expect(
+    await main(["docs", "tiny", "--level", "architecture"], capture().io),
+  ).toBe(0);
+  expect(existsSync(join(docsDir(), "technical"))).toBe(false);
+  expect(existsSync(join(docsDir(), "architecture/overview.md"))).toBe(true);
 });

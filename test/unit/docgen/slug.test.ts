@@ -1,0 +1,57 @@
+// Directory names for component pages: safe on every file system, the same on every run, and
+// unchanged for a component when another one joins.
+import { describe, expect, it } from "vitest";
+import { slugs } from "../../../src/docgen/slug.js";
+
+const of = (paths: string[]) => slugs(paths);
+
+describe("slugs", () => {
+  it("turns a component path into a lowercase name of safe characters", () => {
+    const s = of(["web/src/sky/", "sim/Src/", "plugins/aurora v2/"]);
+    expect(s.get("web/src/sky/")).toBe("web-src-sky");
+    expect(s.get("sim/Src/")).toBe("sim-src");
+    expect(s.get("plugins/aurora v2/")).toBe("plugins-aurora-v2");
+  });
+
+  it("names the root component and a name with no safe character", () => {
+    const s = of(["./", "日本/"]);
+    expect(s.get("./")).toBe("root");
+    expect(s.get("日本/")).toBe("component");
+  });
+
+  it("keeps a Windows device name from being a name", () => {
+    const s = of(["con/", "NUL/", "com1/", "lpt9/", "aux.x/", "console/"]);
+    expect(s.get("con/")).toBe("con-dir");
+    expect(s.get("NUL/")).toBe("nul-dir");
+    expect(s.get("com1/")).toBe("com1-dir");
+    expect(s.get("lpt9/")).toBe("lpt9-dir");
+    // Windows reads a device name up to the first dot; the name keeps no dot
+    expect(s.get("aux.x/")).toBe("aux-x");
+    expect(s.get("console/")).toBe("console");
+  });
+
+  it("gives every member of a colliding group its own hashed name", () => {
+    const two = of(["Web/", "web/", "data/"]);
+    expect(two.get("data/")).toBe("data");
+    const a = two.get("Web/") ?? "";
+    const b = two.get("web/") ?? "";
+    expect(a).toMatch(/^web-[0-9a-f]{8}$/);
+    expect(b).toMatch(/^web-[0-9a-f]{8}$/);
+    expect(a).not.toBe(b);
+    // a third member leaves the first two as they were
+    const three = of(["Web/", "web/", "WEB/", "data/"]);
+    expect(three.get("Web/")).toBe(a);
+    expect(three.get("web/")).toBe(b);
+    expect(new Set(three.values()).size).toBe(4);
+  });
+
+  it("caps a long name", () => {
+    const long = `${"a".repeat(200)}/`;
+    expect((of([long]).get(long) ?? "").length).toBeLessThanOrEqual(64);
+  });
+
+  it("gives the same names in any input order", () => {
+    const paths = ["b/", "A/", "a/", "./", "c d/"];
+    expect([...of(paths)].sort()).toEqual([...of([...paths].reverse())].sort());
+  });
+});

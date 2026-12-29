@@ -8,13 +8,18 @@ import {
   limitsPage,
   qualityPage,
 } from "../../../src/docgen/pages/architecture.js";
+import { componentPages } from "../../../src/docgen/pages/technical.js";
 import type { StoreContent } from "../../../src/store/index.js";
-import { fixedHost } from "../../helpers/fixed-host.js";
+import { type FixedHostOptions, fixedHost } from "../../helpers/fixed-host.js";
 import { emptyContent, miniStore } from "../../helpers/mini-store.js";
 import { type TinyOptions, tinyContent } from "../../helpers/tiny.js";
 
-const factsOf = (content: StoreContent, repo = "tiny"): Facts => {
-  const host = fixedHost({ [repo]: miniStore(content) });
+const factsOf = (
+  content: StoreContent,
+  repo = "tiny",
+  hostOpts: FixedHostOptions = {},
+): Facts => {
+  const host = fixedHost({ [repo]: miniStore(content) }, hostOpts);
   const out = gatherFacts(host, repo, (err) => {
     throw err;
   });
@@ -198,5 +203,99 @@ describe("data-flows.md", () => {
     expect(title).toBe("# Data flows");
     expect(disclaimer).toMatch(/^> \*\*Inferred\.\*\* /);
     expect(page.body).toContain("No data flow is written yet.");
+  });
+});
+
+describe("technical/<component>/README.md", () => {
+  const pageOf = (facts: Facts, component: string) => {
+    const page = componentPages(facts).find(
+      (p) => p.title === `Component ${component}`,
+    );
+    if (page === undefined) throw new Error(`no page for ${component}`);
+    return page;
+  };
+  const EXAMPLE = "expect(o.position(0)).toEqual([1, 0]);";
+
+  it("writes one page per component, in the overview's order", () => {
+    const facts = tiny();
+    expect(componentPages(facts).map((p) => p.title)).toEqual(
+      facts.components.map((c) => `Component ${c.path}`),
+    );
+    expect(pageOf(facts, "lib/").path).toBe("technical/lib/README.md");
+  });
+
+  it("lists its production files by rank and its test files", () => {
+    const body = pageOf(tiny(), "lib/").body;
+    expect(body.startsWith("# Component `lib/`\n")).toBe(true);
+    const files = section(body, "Files");
+    expect(files).toContain("| `lib/orbit.ts` | 16 | 1 | 3 | yes |");
+    expect(files.indexOf("`lib/orbit.ts`")).toBeLessThan(
+      files.indexOf("`lib/consts.ts`"),
+    );
+    expect(files).toContain("| `lib/orbit.test.ts` | 5 |");
+  });
+
+  it("draws its neighbourhood and links each neighbour's page", () => {
+    const near = section(pageOf(tiny(), "lib/").body, "Neighbourhood");
+    expect(near).toContain("```mermaid");
+    expect(near).toContain('"lib/"');
+    expect(near).toContain('"app/"');
+    expect(near).toContain("(../app/README.md)");
+  });
+
+  it("lists its entry points, or says it has none", () => {
+    expect(section(pageOf(tiny(), "app/").body, "Entry points")).toContain(
+      "| `app/main.ts` | `bin` |",
+    );
+    expect(section(pageOf(tiny(), "lib/").body, "Entry points")).toContain(
+      "None of its files is an entry point.",
+    );
+  });
+
+  it("gives its top definitions with callers and callees, as code_callers counts them", () => {
+    const defs = plain(section(pageOf(tiny(), "lib/").body, "Definitions"));
+    const solve = defs.slice(defs.indexOf("### `solve`"));
+    expect(solve).toContain(
+      "Called at 3 sites from 3 definitions in 3 files: 3 bound, 0 scoped.",
+    );
+    expect(solve).toContain("`main` in `app/main.ts` (bound)");
+    expect(solve).toContain(
+      "Calls 1 definition at 1 site: `toAu` in `lib/units.ts` (bound)",
+    );
+  });
+
+  it("says a type or a constant is used, not called", () => {
+    const defs = section(pageOf(tiny(), "lib/").body, "Definitions");
+    const au = defs.slice(defs.indexOf("### `AU`"));
+    expect(au.split("\n### ")[0]).toContain(
+      "- A constant is used, not called: `code_references` lists its uses.",
+    );
+    expect(au.split("\n### ")[0]).not.toContain("Called at");
+  });
+
+  it("says none when it holds no core file or entry point", () => {
+    expect(pageOf(tiny(), "py/").body).toContain(
+      "in all. None of its files is in the core set, and none is an entry point.",
+    );
+  });
+
+  it("shows a test that calls a core definition, with snippets on", () => {
+    const body = pageOf(tiny(), "lib/").body;
+    expect(section(body, "Examples")).toContain(EXAMPLE);
+  });
+
+  it("shows no source line with snippets off", () => {
+    const body = pageOf(
+      factsOf(tinyContent(), "tiny", { snippets: false }),
+      "lib/",
+    ).body;
+    expect(body).not.toContain(EXAMPLE);
+    expect(section(body, "Examples")).toContain("snippets are off");
+  });
+
+  it("shows no source line when the map stores none", () => {
+    const body = pageOf(tiny({ noSource: true }), "lib/").body;
+    expect(body).not.toContain(EXAMPLE);
+    expect(section(body, "Examples")).toContain("stores no source text");
   });
 });

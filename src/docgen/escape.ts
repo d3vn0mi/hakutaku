@@ -79,6 +79,28 @@ export function codeBlock(body: string, lang: string): string {
 // A link to a page of these docs: the label escaped, the target a relative path hakutaku made,
 // each segment percent-encoded. An absolute path, a parent segment or a scheme is a bug.
 export function pageLink(label: string, path: string): string {
+  return `[${text(label)}](${encoded(docsPath(path))})`;
+}
+
+// A link from one docs page to another, by the path between them: both ends are paths of these
+// docs, checked as pageLink checks one.
+export function linkBetween(label: string, from: string, to: string): string {
+  const here = docsPath(from).slice(0, -1);
+  const there = docsPath(to);
+  let common = 0;
+  while (
+    common < here.length &&
+    common < there.length - 1 &&
+    here[common] === there[common]
+  ) {
+    common += 1;
+  }
+  const up = here.slice(common).map(() => "..");
+  return `[${text(label)}](${[...up, encoded(there.slice(common))].join("/")})`;
+}
+
+// A relative path inside the docs, as its segments; a RangeError for anything else.
+function docsPath(path: string): string[] {
   const segments = path.split("/");
   if (
     path.startsWith("/") ||
@@ -87,9 +109,11 @@ export function pageLink(label: string, path: string): string {
   ) {
     throw new RangeError(`not a relative docs path: ${path}`);
   }
-  const target = segments.map((s) => encodeURIComponent(s)).join("/");
-  return `[${text(label)}](${target})`;
+  return segments;
 }
+
+const encoded = (segments: readonly string[]): string =>
+  segments.map((s) => encodeURIComponent(s)).join("/");
 
 // A Mermaid label, quoted: letters, digits, space and . / _ - as they are, every other character
 // (quotes, brackets, %, #, <, newlines, anything beyond ASCII) as Mermaid's #<code>; entity.

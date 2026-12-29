@@ -7,6 +7,7 @@ import {
   code,
   codeBlock,
   fenceFor,
+  linkBetween,
   mermaidLabel,
   nodeIds,
   pageLink,
@@ -133,6 +134,34 @@ describe("pageLink", () => {
     expect(() => pageLink("x", "/etc/passwd")).toThrow();
     expect(() => pageLink("x", "../x.md")).toThrow();
     expect(() => pageLink("x", "javascript:alert(1)")).toThrow();
+  });
+});
+
+describe("linkBetween", () => {
+  it("links one docs page to another by a relative path", () => {
+    expect(
+      linkBetween(
+        "Overview",
+        "technical/web/README.md",
+        "architecture/overview.md",
+      ),
+    ).toBe("[Overview](../../architecture/overview.md)");
+    expect(
+      linkBetween("a", "technical/a/README.md", "technical/b c/README.md"),
+    ).toBe("[a](../b%20c/README.md)");
+    expect(linkBetween("x", "README.md", "technical/x/README.md")).toBe(
+      "[x](technical/x/README.md)",
+    );
+    expect(linkBetween("same", "architecture/a.md", "architecture/b.md")).toBe(
+      "[same](b.md)",
+    );
+  });
+
+  it("refuses either end that is not a docs path", () => {
+    expect(() => linkBetween("x", "../a.md", "b.md")).toThrow();
+    expect(() => linkBetween("x", "a.md", "../b.md")).toThrow();
+    expect(() => linkBetween("x", "a.md", "/b.md")).toThrow();
+    expect(() => linkBetween("x", "a.md", "x:y/b.md")).toThrow();
   });
 });
 

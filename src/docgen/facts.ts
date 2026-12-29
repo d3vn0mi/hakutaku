@@ -54,6 +54,8 @@ export interface Facts {
   // imports that break a rule. rulesRead says whether the build read a rules file.
   findings: RulesAnswer["findings"];
   rulesRead: boolean;
+  // Whether a page may quote source lines: the repo's snippets are on and the map stores text.
+  snippets: boolean;
 }
 
 export type FactsOut =
@@ -126,6 +128,7 @@ export function gatherFacts(
       cycles: cyclesOf(store, ix, Number.POSITIVE_INFINITY).top,
       findings: rulesFindings(store, repo, answer.builtCommit),
       rulesRead: store.meta.rulesHash !== "",
+      snippets: host.snippets(repo) && !store.meta.noSource,
     },
   };
 }
