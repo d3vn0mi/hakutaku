@@ -20,5 +20,10 @@ export function hasMarker(start: string): boolean {
   return start.startsWith(`${MARKER}\n`) || start.startsWith(JSON_START);
 }
 
+// Whether a file's text, or its first bytes as text, is a manifest.json hakutaku docs wrote.
+export function isDocsManifest(start: string): boolean {
+  return start.startsWith(JSON_START);
+}
+
 // The bytes hasMarker needs to see.
 export const MARKER_BYTES = Math.max(MARKER.length + 1, JSON_START.length);

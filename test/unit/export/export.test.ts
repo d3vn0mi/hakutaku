@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, expect, it } from "vitest";
 import * as build from "../../../src/build.js";
+import { JSON_MARKER, markdownFile } from "../../../src/docgen/marker.js";
 import {
   type ExportManifest,
   type ExportOptions,
@@ -185,6 +186,7 @@ it("writes tracked regular files read-only and nothing else", async () => {
     submodules: [],
     refused: [],
     metadataOnly: [],
+    generatedDocs: [],
     tree: [
       treeRow(repo, "README.md", files["README.md"]),
       { ...treeRow(repo, "scripts/sync.sh", script), mode: "100755" },
@@ -262,6 +264,48 @@ it("applies the given profile's extra denylist globs as well", async () => {
   expect(manifest.denied).toBe(2);
   expect(manifest.tree.map((e) => e.path)).toEqual(["web/src/a.ts"]);
   expect(filesOnDisk(join(out, "snapshot"))).toEqual(["web/src/a.ts"]);
+});
+
+it("leaves out the docs hakutaku docs wrote, so committed docs do not change the map", async () => {
+  const code = {
+    "web/src/a.ts": "export {};\n",
+    "README.md": "# Observatory\n",
+    "docs/guide.md": "# Guide\n",
+  };
+  const manifestJson = `{\n  ${JSON_MARKER},\n  "schema": 1\n}\n`;
+  const docs = {
+    "docs/hakutaku/README.md": markdownFile("# Docs\n"),
+    "docs/hakutaku/architecture/overview.md": markdownFile("# Overview\n"),
+    "docs/hakutaku/brief.md": markdownFile("# Brief\n"),
+    "docs/hakutaku/explain/summary-repo-e3b0c442.md":
+      "---\n{}\n---\nAgent text.\n",
+    "docs/hakutaku/manifest.json": manifestJson,
+    // a folder elsewhere with the signature: its Markdown is left out, never its code
+    "web/notes/manifest.json": manifestJson,
+    "web/notes/page.md": "# Notes\n",
+    "web/notes/hidden.ts": "export const x = 1;\n",
+    // docs/hakutaku/ without hakutaku's manifest is any folder
+    "other/docs/hakutaku/page.md": "# Mine\n",
+  };
+  const plain = await exported(
+    await repoWith({
+      ...code,
+      "web/notes/hidden.ts": docs["web/notes/hidden.ts"],
+      "other/docs/hakutaku/page.md": docs["other/docs/hakutaku/page.md"],
+    }),
+  );
+  const withDocs = await exported(await repoWith({ ...code, ...docs }));
+  expect(withDocs.manifest.tree).toEqual(plain.manifest.tree);
+  expect(withDocs.manifest.files).toBe(plain.manifest.files);
+  expect(withDocs.manifest.denied).toBe(0);
+  expect(withDocs.manifest.generatedDocs).toEqual([
+    { path: "docs/hakutaku/", files: 5 },
+    { path: "web/notes/", files: 2 },
+  ]);
+  expect(plain.manifest.generatedDocs).toEqual([]);
+  expect(filesOnDisk(join(withDocs.out, "snapshot"))).toEqual(
+    filesOnDisk(join(plain.out, "snapshot")),
+  );
 });
 
 it("removes engine configs and lists them", async () => {
