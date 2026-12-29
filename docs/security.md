@@ -226,8 +226,11 @@ rule holds there, and its output directory is in reach of anyone who can commit 
   first and writes the new one last. It refuses a symlink in its output directory or at any depth
   in `explain/`, and reads an explain file with `O_NOFOLLOW` and at most 64 KiB. It names pages of
   another level left from an earlier run in the index, but does not link them.
-- When a repository holds docs hakutaku wrote, their Markdown and manifest are left out of its map;
-  any other file in that folder is mapped, so a forged manifest cannot hide code.
+- When a repository holds docs hakutaku wrote, their manifest and the marked pages it names, at
+  paths of the docs' own layout, are left out of its map, and `code_search_text` counts them as a
+  blind spot. The manifest must be one hakutaku writes in full. A forged one can hide only
+  Markdown files shaped and marked as hakutaku's pages: no code, no launch manifest, and no
+  instruction file such as `CLAUDE.md`.
 - The `docs-markup` fixture names components, files and a launched command with links, fences,
   pipes, headings, HTML, Mermaid breakouts and instructions to the agent, and an explain file tries
   every way out of the inferred block. Every page of both levels stays well-formed, and the test's

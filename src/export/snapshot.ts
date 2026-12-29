@@ -21,7 +21,8 @@ import {
   writeSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { isDocsManifest, MARKER_BYTES } from "../docgen/marker.js";
+import { MARKER, parseDocsManifest } from "../docgen/marker.js";
+import { inLayout } from "../docgen/output.js";
 import { comparePaths } from "../model/index.js";
 import { isDenied } from "../redact/index.js";
 import { readBlobs, type TreeEntry } from "./git.js";
@@ -65,7 +66,7 @@ export async function writeSnapshot(
     tree: [],
     generatedDocs: [],
   };
-  const docs = await docsFolders(repo, entries, denyExtra);
+  const docs = await generatedDocFiles(repo, entries, denyExtra);
   const leftOut = new Map<string, number>();
   // One row per entry kept, in path order; a blob's row is filled once it is read.
   const rows: Array<Row | null> = [];
@@ -74,7 +75,7 @@ export async function writeSnapshot(
   for (const entry of entries) {
     const { path } = entry;
     const refused = refuseReason(path);
-    const docFolder = generatedDoc(docs, entry);
+    const docFolder = docs.get(path) ?? null;
     if (refused !== null) {
       snapshot.refused.push({ path, reason: refused });
     } else if (isDenied(path, denyExtra)) {
@@ -133,58 +134,71 @@ export async function writeSnapshot(
 const DOCS_MANIFEST = "manifest.json";
 const REGULAR = new Set(["100644", "100755"]);
 
-// The folders, each ending in "/", whose manifest.json is one hakutaku docs wrote. The walk goes
-// in path order, and a folder's pages come before its manifest.json, so the manifests are read
-// first.
-async function docsFolders(
+// Reads the blobs of entries, in order, and hands each to take with its entry.
+async function readEntries(
   repo: string,
   entries: readonly TreeEntry[],
-  denyExtra: readonly string[],
-): Promise<Set<string>> {
-  const manifests = entries.filter(
-    (e) =>
-      REGULAR.has(e.mode) &&
-      e.path.endsWith(`/${DOCS_MANIFEST}`) &&
-      refuseReason(e.path) === null &&
-      !isDenied(e.path, denyExtra),
-  );
-  const folders = new Set<string>();
+  take: (entry: TreeEntry, bytes: Uint8Array) => void,
+): Promise<void> {
   let next = 0;
   await readBlobs(
     repo,
-    manifests.map((e) => e.sha),
+    entries.map((e) => e.sha),
     async (_sha, bytes) => {
-      const entry = manifests[next];
+      const entry = entries[next];
       next += 1;
       if (entry === undefined)
         throw new Error("git cat-file answered a blob too many");
-      const start = decoder.decode(bytes.subarray(0, MARKER_BYTES));
-      if (isDocsManifest(start)) {
-        folders.add(entry.path.slice(0, -DOCS_MANIFEST.length));
+      take(entry, bytes);
+    },
+  );
+}
+
+// The files of committed docs that hakutaku docs wrote, each with its folder (ending in "/"):
+// a folder's manifest.json, when its text is one hakutaku docs writes in full, and each file
+// that manifest names as its brief or a page, at a path of the docs' own layout, that starts with
+// the Markdown marker. Nothing else under the folder is left out: a forged manifest can hide
+// only files shaped as hakutaku's own pages, and the explanations, an agent's text, stay mapped.
+async function generatedDocFiles(
+  repo: string,
+  entries: readonly TreeEntry[],
+  denyExtra: readonly string[],
+): Promise<Map<string, string>> {
+  const usable = (e: TreeEntry): boolean =>
+    REGULAR.has(e.mode) &&
+    refuseReason(e.path) === null &&
+    !isDenied(e.path, denyExtra);
+  const manifests = entries.filter(
+    (e) => usable(e) && e.path.endsWith(`/${DOCS_MANIFEST}`),
+  );
+  const byPath = new Map(entries.map((e) => [e.path, e]));
+  const out = new Map<string, string>();
+  const pages: Array<{ entry: TreeEntry; folder: string }> = [];
+  await readEntries(repo, manifests, (entry, bytes) => {
+    const parsed = parseDocsManifest(decoder.decode(bytes));
+    if (parsed === null) return;
+    const folder = entry.path.slice(0, -DOCS_MANIFEST.length);
+    out.set(entry.path, folder);
+    for (const rel of new Set([parsed.brief, ...parsed.pages])) {
+      if (!rel.endsWith(".md") || !inLayout(rel)) continue;
+      const page = byPath.get(`${folder}${rel}`);
+      if (page !== undefined && usable(page))
+        pages.push({ entry: page, folder });
+    }
+  });
+  const folderOf = new Map(pages.map((p) => [p.entry.path, p.folder]));
+  await readEntries(
+    repo,
+    pages.map((p) => p.entry),
+    (entry, bytes) => {
+      const start = decoder.decode(bytes.subarray(0, MARKER.length + 1));
+      const folder = folderOf.get(entry.path);
+      if (folder !== undefined && start === `${MARKER}\n`) {
+        out.set(entry.path, folder);
       }
     },
   );
-  return folders;
-}
-
-// The docs folder an entry is left out as part of: its innermost one, when the entry is that
-// folder's manifest.json or a Markdown file under it, and a regular file; null otherwise.
-function generatedDoc(folders: Set<string>, entry: TreeEntry): string | null {
-  if (folders.size === 0 || !REGULAR.has(entry.mode)) return null;
-  const { path } = entry;
-  for (
-    let at = path.lastIndexOf("/");
-    at > 0;
-    at = path.lastIndexOf("/", at - 1)
-  ) {
-    const folder = path.slice(0, at + 1);
-    if (!folders.has(folder)) continue;
-    const own = path.slice(folder.length);
-    return own === DOCS_MANIFEST || path.toLowerCase().endsWith(".md")
-      ? folder
-      : null;
-  }
-  return null;
+  return out;
 }
 
 // The names a case-insensitive file system holds, as macOS's does by default, which also

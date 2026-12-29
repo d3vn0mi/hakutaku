@@ -238,6 +238,21 @@ it("names the denylisted files and the redacted spans, with hits or without", ()
   ]);
 });
 
+it("names the files of committed docs hakutaku docs wrote, after the denylisted ones", () => {
+  const docs = openTiny({
+    coverage: { denied: 0, redactions: 0, generatedDocs: 5 },
+  });
+  expect(answer(st({ text: "import" }, docs)).blindSpots).toEqual([
+    "5 files of docs that hakutaku docs wrote are left out of the map",
+  ]);
+  const one = openTiny({ coverage: { generatedDocs: 1 } });
+  expect(answer(st({ text: "import" }, one)).blindSpots).toEqual([
+    DENIED,
+    "1 file of docs that hakutaku docs wrote is left out of the map",
+    REDACTED,
+  ]);
+});
+
 it("names the files that keep no stored text, first", () => {
   const one = openTiny({ coverage: { noSourceFiles: 1 } });
   expect(answer(st({ text: "import" }, one)).blindSpots).toEqual([

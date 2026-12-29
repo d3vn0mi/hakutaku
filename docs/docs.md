@@ -234,8 +234,16 @@ were written. A tool that reads the manifest treats them as untrusted text.
 
 ## Committing the docs
 
-The docs can live in the repository. When hakutaku maps a repository, a folder whose
-`manifest.json` starts as the one `hakutaku docs` writes is generated docs: that `manifest.json` and
-the folder's Markdown files are left out of the map, so the repository maps as it would without
-them. Any other file in the folder is mapped, so a `manifest.json` made to look like hakutaku's
-cannot hide code. The export's `export.json` lists each such folder under `generatedDocs`.
+The docs can live in the repository. When hakutaku maps a repository, it leaves out of the map
+the files of docs that `hakutaku docs` wrote, so the repository maps as it would without them:
+
+- a folder's `manifest.json`, when it is one `hakutaku docs` writes in full: two-space JSON with
+  exactly the keys above, in order, and schema 1;
+- each file that manifest names as its brief or a page, at a path of the docs' own layout (a fixed
+  page, `technical/<name>/README.md` or `brief.md`), that starts with the marker line.
+
+Nothing else is left out. The explanations in `explain/` are mapped, and so is any file the
+manifest does not name, or names outside that layout. Anyone can commit a manifest that passes,
+but it can hide only Markdown files shaped and marked as hakutaku's own pages, never code or an
+agent's instruction file such as `CLAUDE.md`. The export's `export.json` lists each folder under
+`generatedDocs` with its count, and `code_search_text` names the count among its blind spots.

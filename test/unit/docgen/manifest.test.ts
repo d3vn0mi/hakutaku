@@ -1,8 +1,13 @@
 // manifest.json, schema 1: what the docs hold, as data, with a contentHash that a docs-only
 // commit does not move.
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { ExplainRead } from "../../../src/docgen/explain.js";
 import { buildDocs, MANIFEST_SCHEMA } from "../../../src/docgen/index.js";
+import {
+  MANIFEST_KEYS,
+  parseDocsManifest,
+} from "../../../src/docgen/marker.js";
 import { slotKey } from "../../../src/docgen/slots.js";
 import type { StoreContent } from "../../../src/store/index.js";
 import { fixedHost } from "../../helpers/fixed-host.js";
@@ -174,4 +179,26 @@ describe("manifest.json", () => {
     );
     expect(summary.hops).toBeNull();
   });
+});
+
+it("writes a manifest that parseDocsManifest reads as hakutaku's, and nothing close to it passes", () => {
+  const golden = readFileSync(
+    new URL("../../golden/docs/observatory/manifest.json", import.meta.url),
+    "utf8",
+  );
+  expect(Object.keys(JSON.parse(golden))).toEqual(MANIFEST_KEYS);
+  const parsed = parseDocsManifest(golden);
+  expect(parsed?.brief).toBe("brief.md");
+  expect(parsed?.pages).toContain("architecture/overview.md");
+  const value = JSON.parse(golden) as Record<string, unknown>;
+  const { kept, ...rest } = value;
+  for (const text of [
+    `${JSON.stringify(value, null, 2)}`, // no final newline
+    `${JSON.stringify(value)}\n`, // not two-space
+    `${JSON.stringify({ ...rest, extra: 1, kept }, null, 2)}\n`, // a key too many
+    `${JSON.stringify({ ...value, schema: 2 }, null, 2)}\n`,
+    `${JSON.stringify({ ...value, pages: [{ title: "x" }] }, null, 2)}\n`,
+  ]) {
+    expect(parseDocsManifest(text)).toBe(null);
+  }
 });

@@ -172,6 +172,10 @@ const DENIED: CountLine = {
   one: "denylisted file is left out of the map",
   many: "denylisted files are left out of the map",
 };
+const GENERATED_DOCS: CountLine = {
+  one: "file of docs that hakutaku docs wrote is left out of the map",
+  many: "files of docs that hakutaku docs wrote are left out of the map",
+};
 const SPANS: CountLine = { one: "span", many: "spans" };
 
 // A Python file another file shadows gives no module name, so no import reaches it, whatever the
@@ -388,6 +392,8 @@ export function searchBlindSpots(store: Store): string[] {
     out.push(counted(coverage.noSourceFiles, NO_SOURCE_FILES));
   }
   if (coverage.denied > 0) out.push(counted(coverage.denied, DENIED));
+  const docs = coverage.generatedDocs ?? 0;
+  if (docs > 0) out.push(counted(docs, GENERATED_DOCS));
   if (coverage.redactions > 0) out.push(redactedSpans(coverage.redactions));
   out.push(...shadowedLines(store));
   return out;
@@ -446,6 +452,7 @@ export const BLIND_SPOT_LINES = Object.freeze({
   search: Object.freeze([
     counted(N, NO_SOURCE_FILES),
     counted(N, DENIED),
+    counted(N, GENERATED_DOCS),
     redactedSpans(N),
     ...SHADOWED_LINES,
   ]),

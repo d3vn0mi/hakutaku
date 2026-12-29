@@ -127,6 +127,7 @@ const isCoverage = shape<Coverage>({
       }),
     ),
   ),
+  generatedDocs: optional(isNumber),
 });
 
 const isGateResult = shape<GateResult>({

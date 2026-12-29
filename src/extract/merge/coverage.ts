@@ -38,6 +38,10 @@ export function coverageOf(parts: CoverageParts): Coverage {
     metadataOnly: input.manifest.metadataOnly.map((m) => m.path),
     python: input.profile.python,
   });
+  const docs = (input.manifest.generatedDocs ?? []).reduce(
+    (n, folder) => n + folder.files,
+    0,
+  );
   return {
     files: content.files.length,
     indexed,
@@ -60,5 +64,7 @@ export function coverageOf(parts: CoverageParts): Coverage {
     cycleSeverity: input.rules?.cycles?.severity ?? "warn",
     // written only when a file is shadowed
     ...(shadowed.length === 0 ? {} : { shadowedPython: shadowed }),
+    // written only when the export left out files of committed docs
+    ...(docs === 0 ? {} : { generatedDocs: docs }),
   };
 }

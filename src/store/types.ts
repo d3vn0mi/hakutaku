@@ -49,6 +49,9 @@ export interface Coverage {
   // holds their name, in path order. The files-indexed gate does not count them, and blindSpots
   // names them. Present only when there is one, so another build's hash is unchanged.
   shadowedPython?: ShadowedModule[];
+  // The files of committed docs that hakutaku docs wrote, which the export left out (its
+  // generatedDocs). Present only when there is one, so another build's hash is unchanged.
+  generatedDocs?: number;
 }
 
 export interface GateResult {
