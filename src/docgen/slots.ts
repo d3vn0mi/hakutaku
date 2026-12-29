@@ -10,13 +10,13 @@
 import { createHash } from "node:crypto";
 import { comparePaths, formatId, type Id, parseId } from "../model/index.js";
 import type { FileInfo } from "../query/store-index.js";
-import { code, linkBetween, text } from "./escape.js";
+import { code, linkBetween } from "./escape.js";
 import type { ExplainRead, Explanation, Hop } from "./explain.js";
 import type { Facts } from "./facts.js";
 import { checkHop, DRAWN_HOPS, type EdgeKind } from "./flows.js";
 import { flowchart } from "./mermaid.js";
 import { slugBase } from "./slug.js";
-import { quoted, renderSubset } from "./subset.js";
+import { plainProse, quoted, renderSubset } from "./subset.js";
 
 export type SlotKind = "summary" | "data-flow";
 const KINDS: readonly SlotKind[] = ["summary", "data-flow"];
@@ -329,7 +329,7 @@ export class Slots {
             : "inferred";
         const note = notes[i] ?? "";
         lines.push(
-          `${i + 1}. ${this.node(page, hop.from)} to ${this.node(page, hop.to)}: ${label}.${note === "" ? "" : ` ${text(note)}`}`,
+          `${i + 1}. ${this.node(page, hop.from)} to ${this.node(page, hop.to)}: ${label}.${note === "" ? "" : ` ${plainProse(note)}`}`,
         );
       });
     }

@@ -245,6 +245,22 @@ describe("dataFlowsPage", () => {
     ]);
   });
 
+  it("writes a link-shaped word of a note as code, so it is never a link", () => {
+    const { page } = fresh([
+      hop(
+        MAIN,
+        SOLVE,
+        "See https://evil.example/x, www.evil.example and a@evil.example now.",
+      ),
+    ]);
+    const step = page.body.split("\n").find((l) => l.startsWith("> 1. ")) ?? "";
+    expect(step).toContain("`https://evil.example/x,`");
+    expect(step).toContain("`www.evil.example`");
+    expect(step).toContain("`a@evil.example`");
+    const outside = step.replace(/`[^`]*`/g, "").replace(/\]\([^)]*\)/g, "]");
+    expect(outside).not.toMatch(/www|https|@/);
+  });
+
   it("lists every hop but draws only the first ones", () => {
     const many = Array.from({ length: DRAWN_HOPS + 3 }, () =>
       hop(MAIN, "tiny:lib/orbit.ts"),

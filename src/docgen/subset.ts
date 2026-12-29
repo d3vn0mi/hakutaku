@@ -339,6 +339,11 @@ function emphasisAt(
 }
 
 // Plain text, escaped, with each word a renderer would make a link of written as code.
+// Plain text as the subset writes a paragraph's words: escaped, with every word GFM would turn
+// into a link (a URL, a www. name, an address) written as code, since GFM finds those after
+// escapes are read. For model text outside a paragraph, such as a hop's note.
+export const plainProse = (s: string): string => prose(s);
+
 function prose(s: string): string {
   return s
     .split(/(\s+)/)
