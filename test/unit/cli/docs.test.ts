@@ -16,6 +16,7 @@ import { expect, it } from "vitest";
 import { type CliIO, COMMANDS } from "../../../src/cli/commands/index.js";
 import { main } from "../../../src/cli/main.js";
 import { MARKER } from "../../../src/docgen/marker.js";
+import { slotKey } from "../../../src/docgen/slots.js";
 import { findEntry, storePathFor } from "../../../src/registry/index.js";
 import { useRegisteredTiny } from "../../helpers/registry.js";
 import { TINY_COMMIT } from "../../helpers/tiny.js";
@@ -238,7 +239,7 @@ it("counts the explanations of the levels it writes, and reports refused files",
   writeFileSync(join(explain, "summary-bad-00000000.md"), "no front matter");
   const first = capture();
   expect(await main(["docs", "tiny"], first.io)).toBe(0);
-  expect(first.c.out).toContain("explanations: 0 fresh, 0 stale, 5 missing");
+  expect(first.c.out).toContain("explanations: 0 fresh, 0 stale, 7 missing");
   expect(first.c.out).toContain(
     'explain/summary-bad-00000000.md: the front matter must open with a line "---"; it is left alone and not shown',
   );
@@ -284,4 +285,22 @@ it("reports an orphaned explanation and leaves its file alone", async () => {
     `explain/${key}.md: orphaned, no slot has its key or its target tiny:gone/; it is left alone`,
   );
   expect(readFileSync(join(explain, `${key}.md`), "utf8")).toBe(text);
+});
+
+it("reports a data-flow hop the map cannot place", async () => {
+  const explain = join(docsDir(), "explain");
+  mkdirSync(explain, { recursive: true });
+  const key = slotKey("data-flow", "tiny:app/main.ts");
+  const hops = [
+    { from: "tiny:app/main.ts", to: "tiny:app/gone.ts", note: "x" },
+  ];
+  writeFileSync(
+    join(explain, `${key}.md`),
+    `---\n${JSON.stringify({ key, hash: "a".repeat(64), hops })}\n---\n`,
+  );
+  const run = capture();
+  expect(await main(["docs", "tiny"], run.io)).toBe(0);
+  expect(run.c.out).toContain(
+    `explain/${key}.md: hop 1 is left out, tiny:app/gone.ts: the map holds no such node; the flow is marked stale`,
+  );
 });

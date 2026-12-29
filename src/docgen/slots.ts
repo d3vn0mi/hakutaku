@@ -10,14 +10,35 @@
 import { createHash } from "node:crypto";
 import { comparePaths, formatId, type Id, parseId } from "../model/index.js";
 import type { FileInfo } from "../query/store-index.js";
-import { linkBetween } from "./escape.js";
-import type { ExplainRead, Explanation } from "./explain.js";
+import { code, linkBetween, text } from "./escape.js";
+import type { ExplainRead, Explanation, Hop } from "./explain.js";
 import type { Facts } from "./facts.js";
+import { checkHop, DRAWN_HOPS, type EdgeKind } from "./flows.js";
+import { flowchart } from "./mermaid.js";
 import { slugBase } from "./slug.js";
 import { quoted, renderSubset } from "./subset.js";
 
-export type SlotKind = "summary";
-const KINDS: readonly SlotKind[] = ["summary"];
+export type SlotKind = "summary" | "data-flow";
+const KINDS: readonly SlotKind[] = ["summary", "data-flow"];
+
+// A hop of a data flow as the page draws it; rejected hops are not among them.
+export type HopRecord =
+  | { from: Id; to: Id; status: "confirmed"; edge: EdgeKind }
+  | { from: Id; to: Id; status: "inferred" };
+
+// A hop the store could not place, by its explanation's file and its place in the list.
+export interface RejectedHop {
+  file: string;
+  hop: number; // from 1
+  from: string;
+  to: string;
+  reason: string;
+}
+
+const EDGE_TEXT: Readonly<Record<EdgeKind, string>> = {
+  call: "a call",
+  import: "an import",
+};
 
 // An explanation shown in another slot than its key names, since its target was renamed.
 export interface MovedExplanation {
@@ -43,6 +64,7 @@ export interface SlotRecord {
   hash: string;
   page: string;
   status: SlotStatus;
+  hops?: HopRecord[]; // a data flow's, when its explanation is shown
 }
 
 // The lines hakutaku writes around an explanation, inside its block quote.
@@ -82,6 +104,7 @@ export class Slots {
   >();
   private readonly movedList: MovedExplanation[] = [];
   private readonly orphanList: OrphanExplanation[] = [];
+  private readonly rejectedList: RejectedHop[] = [];
 
   constructor(
     private readonly facts: Facts,
@@ -132,6 +155,10 @@ export class Slots {
   }
   orphans(): readonly OrphanExplanation[] {
     return this.orphanList;
+  }
+  // The hops of the data flows shown so far that name nothing the store holds.
+  rejected(): readonly RejectedHop[] {
+    return this.rejectedList;
   }
 
   // Where the store's renames take an ID of this repo: a file or a definition to its file's new
@@ -231,13 +258,25 @@ export class Slots {
     );
     const place = this.placed.get(key);
     const found = place?.explanation;
+    const flow =
+      kind === "data-flow" && found?.hops !== undefined
+        ? this.flow(page, `${found.key}.md`, found.hops)
+        : undefined;
     const status: SlotStatus =
       found === undefined
         ? "missing"
-        : !place?.moved && found.hash === hash
+        : !place?.moved && found.hash === hash && flow?.rejected !== true
           ? "fresh"
           : "stale";
-    this.records.push({ key, kind, target, hash, page, status });
+    this.records.push({
+      key,
+      kind,
+      target,
+      hash,
+      page,
+      status,
+      ...(flow === undefined ? {} : { hops: flow.hops }),
+    });
     if (found === undefined) {
       return [
         `*No explanation is written for this yet. An agent writes it to \`explain/${key}.md\`, against the source hash \`${hash}\`.*`,
@@ -249,10 +288,95 @@ export class Slots {
       link: (label, to) => this.link(page, label, to),
     });
     const head = status === "stale" ? [INFERRED, "", STALE_NOTE] : [INFERRED];
+    const parts = [...head, ...(flow?.lines ?? [])];
     return [
-      quoted([...head, ...(body === "" ? [] : ["", body])].join("\n")),
+      quoted([...parts, ...(body === "" ? [] : ["", body])].join("\n")),
       "",
     ];
+  }
+
+  // A data flow's steps and diagram: every hop the store places, in the agent's order, with
+  // the first DRAWN_HOPS drawn; rejected hops are counted, not shown, and recorded.
+  private flow(
+    page: string,
+    file: string,
+    hops: readonly Hop[],
+  ): { lines: string[]; hops: HopRecord[]; rejected: boolean } {
+    const kept: HopRecord[] = [];
+    const notes: string[] = [];
+    hops.forEach((hop, i) => {
+      const check = checkHop(this.facts, hop);
+      if (check.status === "rejected") {
+        this.rejectedList.push({
+          file,
+          hop: i + 1,
+          from: hop.from,
+          to: hop.to,
+          reason: check.reason,
+        });
+        return;
+      }
+      kept.push({ from: hop.from, to: hop.to, ...check });
+      notes.push(hop.note);
+    });
+    const lines: string[] = [];
+    if (kept.length > 0) {
+      lines.push("");
+      kept.forEach((hop, i) => {
+        const label =
+          hop.status === "confirmed"
+            ? `confirmed by the map, ${EDGE_TEXT[hop.edge]}`
+            : "inferred";
+        const note = notes[i] ?? "";
+        lines.push(
+          `${i + 1}. ${this.node(page, hop.from)} to ${this.node(page, hop.to)}: ${label}.${note === "" ? "" : ` ${text(note)}`}`,
+        );
+      });
+    }
+    const left = hops.length - kept.length;
+    if (left > 0) {
+      lines.push(
+        "",
+        left === 1
+          ? "1 hop is left out: it names something the map does not hold."
+          : `${left} hops are left out: they name something the map does not hold.`,
+      );
+    }
+    if (kept.length > 0) {
+      const drawn = kept.slice(0, DRAWN_HOPS);
+      const diagram = flowchart(
+        {
+          nodes: drawn.flatMap((hop) => [
+            { key: hop.from, label: shown(hop.from) },
+            { key: hop.to, label: shown(hop.to) },
+          ]),
+          edges: drawn.map((hop, i) => ({
+            from: hop.from,
+            to: hop.to,
+            label: String(i + 1),
+            style: hop.status === "confirmed" ? "solid" : "dashed",
+          })),
+        },
+        "LR",
+        2 * DRAWN_HOPS,
+      );
+      lines.push("", diagram.block);
+      const undrawn = kept.length - drawn.length;
+      if (undrawn > 0) {
+        lines.push(
+          "",
+          undrawn === 1
+            ? "The diagram leaves out the last hop."
+            : `The diagram leaves out the last ${undrawn} hops.`,
+        );
+      }
+    }
+    return { lines, hops: kept, rejected: left > 0 };
+  }
+
+  // A node of a flow, as a link to its page when it has one.
+  private node(page: string, id: Id): string {
+    return this.link(page, shown(id), id) ?? code(shown(id));
   }
 
   // A link from page to a page of these docs, or to the page about a stable ID the store holds;
@@ -302,4 +426,9 @@ export class Slots {
       throw new RangeError(`the store has no file ${fileId}`);
     return blob;
   }
+}
+
+// An ID as a page shows it: without its repo.
+function shown(id: Id): string {
+  return id.slice(id.indexOf(":") + 1);
 }

@@ -3,13 +3,15 @@
 // at most MAX_EXPLAIN_BYTES of valid UTF-8, and starts with front matter in a fixed form:
 //
 //   ---
-//   { "key": "<key>", "hash": "<64 hex>", "target": "<stable ID>" }
+//   { "key": "<key>", "hash": "<64 hex>", "target": "<stable ID>", "hops": [...] }
 //   ---
 //   <body, in Markdown>
 //
 // The JSON object holds only the keys hakutaku knows; key and hash are required, and the key is
 // the file's name without ".md". target, the stable ID the slot is about, lets an explanation
-// follow its target through a rename. A file that breaks a rule is reported, left alone, and its body never shown.
+// follow its target through a rename. hops, in a data-flow explanation only, is a list of at
+// most MAX_HOPS objects { "from": "<stable ID>", "to": "<stable ID>", "note": "<plain text>" };
+// they are checked against the store on every run, not here. A file that breaks a rule is reported, left alone, and its body never shown.
 import {
   closeSync,
   constants,
@@ -25,12 +27,26 @@ import { comparePaths, parseId } from "../model/index.js";
 export const MAX_EXPLAIN_BYTES = 64 * 1024;
 export const KEY = /^[a-z0-9_-]{1,120}$/;
 const HASH = /^[0-9a-f]{64}$/;
-const FIELDS: ReadonlySet<string> = new Set(["key", "hash", "target"]);
+const FIELDS: ReadonlySet<string> = new Set(["key", "hash", "target", "hops"]);
+const HOP_FIELDS: ReadonlySet<string> = new Set(["from", "to", "note"]);
+export const MAX_HOPS = 64;
+export const MAX_NOTE = 280; // characters, once its spaces are collapsed
+const MAX_HOP_ID = 1024;
+// A control or bidirectional formatting character, once a note's white space is collapsed.
+const NOTE_CONTROL = /[\p{Cc}\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
+
+// One step of a data flow, as the agent wrote it.
+export interface Hop {
+  from: string;
+  to: string;
+  note: string;
+}
 
 export interface Explanation {
   key: string;
   hash: string;
   target?: string; // a stable ID, when the file names one
+  hops?: Hop[]; // a data-flow explanation's steps, unchecked
   body: string;
 }
 
@@ -152,8 +168,58 @@ export function parseExplain(
   ) {
     return "the front matter's target is not a stable ID";
   }
+  let hops: Hop[] | undefined;
+  if (Object.hasOwn(fields, "hops")) {
+    if (!key.startsWith("data-flow-"))
+      return "only a data-flow explanation has hops";
+    const read = hopsOf(fields.hops);
+    if (typeof read === "string") return read;
+    hops = read;
+  }
   const body = lines.slice(close + 1).join("\n");
-  return target === undefined
-    ? { key, hash, body }
-    : { key, hash, target, body };
+  return {
+    key,
+    hash,
+    ...(target === undefined ? {} : { target: target as string }),
+    ...(hops === undefined ? {} : { hops }),
+    body,
+  };
+}
+
+function hopsOf(value: unknown): Hop[] | string {
+  if (!Array.isArray(value)) return "the front matter's hops is not a list";
+  if (value.length > MAX_HOPS)
+    return `the front matter has more than ${MAX_HOPS} hops`;
+  const hops: Hop[] = [];
+  for (const item of value) {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) {
+      return "a hop is not a JSON object";
+    }
+    const fields = item as Record<string, unknown>;
+    for (const field of Object.keys(fields)) {
+      if (!HOP_FIELDS.has(field)) return "a hop has an unknown field";
+    }
+    const own = (f: string) =>
+      Object.hasOwn(fields, f) ? fields[f] : undefined;
+    const from = own("from");
+    const to = own("to");
+    const note = own("note");
+    if (
+      typeof from !== "string" ||
+      typeof to !== "string" ||
+      from.length > MAX_HOP_ID ||
+      to.length > MAX_HOP_ID
+    ) {
+      return "a hop's from and to must be IDs, as text";
+    }
+    if (typeof note !== "string") return "a hop has no note";
+    const collapsed = note.replace(/\s+/g, " ").trim();
+    if (NOTE_CONTROL.test(collapsed))
+      return "a hop's note holds a control character";
+    if (collapsed.length > MAX_NOTE) {
+      return `a hop's note is longer than ${MAX_NOTE} characters`;
+    }
+    hops.push({ from, to, note: collapsed });
+  }
+  return hops;
 }

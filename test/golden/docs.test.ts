@@ -165,6 +165,7 @@ it("writes model text only inside the blocks hakutaku opens", (ctx) => {
       }
     }
   }
-  // the fixtures hold it in eight lines once rendered: the break-out attempts make one paragraph
-  expect(seen).toBe(8);
+  // the fixtures hold it in 13 lines once rendered: 8 in the summaries (the break-out attempts
+  // make one paragraph), and in the data flow 4 hop lines and its prose
+  expect(seen).toBe(13);
 });

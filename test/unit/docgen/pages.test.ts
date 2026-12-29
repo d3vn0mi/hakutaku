@@ -201,13 +201,13 @@ describe("limits.md", () => {
 });
 
 describe("data-flows.md", () => {
-  it("opens with the page-wide disclaimer and says no flow is written yet", () => {
-    const page = dataFlowsPage(tiny());
+  it("opens with the page-wide disclaimer", () => {
+    const facts = tiny();
+    const page = dataFlowsPage(facts, slotsFor(facts, NO_EXPLANATIONS));
     expect(page.path).toBe("architecture/data-flows.md");
     const [title, , disclaimer] = page.body.split("\n");
     expect(title).toBe("# Data flows");
     expect(disclaimer).toMatch(/^> \*\*Inferred\.\*\* /);
-    expect(page.body).toContain("No data flow is written yet.");
   });
 });
 

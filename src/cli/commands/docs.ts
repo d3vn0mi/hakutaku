@@ -135,6 +135,11 @@ async function run(argv: string[], io: CliIO): Promise<number> {
         `${EXPLAIN_DIR}/${moved.file}: its target ${moved.from} was renamed; shown, marked stale, in the slot ${moved.to}`,
       );
     }
+    for (const hop of built.rejected) {
+      lines.push(
+        `${EXPLAIN_DIR}/${hop.file}: hop ${hop.hop} is left out, ${hop.reason}; the flow is marked stale`,
+      );
+    }
     for (const orphan of built.orphans) {
       lines.push(
         `${EXPLAIN_DIR}/${orphan.file}: orphaned, no slot has its key${orphan.target === null ? "" : ` or its target ${orphan.target}`}; it is left alone`,

@@ -12,6 +12,7 @@ import {
   NO_EXPLANATIONS,
 } from "./explain.js";
 import { type Facts, gatherFacts } from "./facts.js";
+import { flowTargets } from "./flows.js";
 import { JSON_MARKER, markdownFile } from "./marker.js";
 import { type Level, levelOf, type PlannedFile } from "./output.js";
 import { lines, type Page } from "./page.js";
@@ -24,7 +25,14 @@ import {
 } from "./pages/architecture.js";
 import { componentPagePaths, componentPages } from "./pages/technical.js";
 import { usagePage } from "./pages/usage.js";
-import { type SlotRecord, Slots, slotKey } from "./slots.js";
+import {
+  type MovedExplanation,
+  type OrphanExplanation,
+  type RejectedHop,
+  type SlotRecord,
+  Slots,
+  slotKey,
+} from "./slots.js";
 
 export {
   type ExplainProblem,
@@ -45,13 +53,13 @@ export {
   shownPath,
 } from "./output.js";
 export type {
+  HopRecord,
   MovedExplanation,
   OrphanExplanation,
+  RejectedHop,
   SlotRecord,
   SlotStatus,
 } from "./slots.js";
-
-import type { MovedExplanation, OrphanExplanation } from "./slots.js";
 
 export const MANIFEST_SCHEMA = 1;
 
@@ -72,6 +80,7 @@ export type DocsOut =
       builtCommit: string;
       slots: readonly SlotRecord[];
       moved: readonly MovedExplanation[];
+      rejected: readonly RejectedHop[];
       orphans: readonly OrphanExplanation[];
       problems: readonly ExplainProblem[];
     }
@@ -100,6 +109,10 @@ export function slotsFor(facts: Facts, read: ExplainRead): Slots {
 function slotTargets(facts: Facts) {
   return [
     { kind: "summary" as const, target: `${facts.repo}:` },
+    ...flowTargets(facts).map((target) => ({
+      kind: "data-flow" as const,
+      target,
+    })),
     ...facts.components.map((c) => ({
       kind: "summary" as const,
       target: c.id,
@@ -144,6 +157,7 @@ export function buildDocs(input: DocsInput): DocsOut {
     builtCommit: facts.builtCommit,
     slots: slots.all(),
     moved: slots.moved(),
+    rejected: slots.rejected(),
     orphans: slots.orphans(),
     problems: read.problems,
   };
@@ -154,7 +168,7 @@ function levelPages(facts: Facts, slots: Slots): Page[] {
   return [
     overviewPage(facts, slots),
     entryPointsPage(facts),
-    dataFlowsPage(facts),
+    dataFlowsPage(facts, slots),
     qualityPage(facts),
     limitsPage(facts),
     usagePage(facts),

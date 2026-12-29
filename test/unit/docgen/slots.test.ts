@@ -279,6 +279,8 @@ describe("buildDocs", () => {
     if (!built.ok) throw new Error(built.error.message);
     expect(built.slots.map((s) => s.page)).toEqual([
       "architecture/overview.md",
+      "architecture/data-flows.md",
+      "architecture/data-flows.md",
       "technical/lib/README.md",
       "technical/app/README.md",
       "technical/py/README.md",

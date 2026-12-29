@@ -14,6 +14,7 @@ import {
 import { CORE_SHARE, HOTSPOT_MARK } from "../../tools/limits.js";
 import { cellCode, code, text } from "../escape.js";
 import type { Facts } from "../facts.js";
+import { flowFiles, flowTargets } from "../flows.js";
 import { flowchart } from "../mermaid.js";
 import { count, lines, type Page, table } from "../page.js";
 import type { Slots } from "../slots.js";
@@ -336,16 +337,40 @@ function longest(ls: readonly string[]): string[] {
   return ls.filter((l) => !ls.some((m) => m !== l && m.startsWith(l)));
 }
 
-export function dataFlowsPage(_facts: Facts): Page {
+export function dataFlowsPage(facts: Facts, slots: Slots): Page {
+  const page = "architecture/data-flows.md";
+  const targets = flowTargets(facts);
   const body = lines(
     "# Data flows",
     "",
     "> **Inferred.** Everything on this page was written by a model from the code, not read from the map. Each flow's steps are checked against the map and marked confirmed or inferred, but the flow as a whole is the model's reading: check it before relying on it.",
     "",
-    "No data flow is written yet.",
+    targets.length === 0
+      ? "The map found no entry point, so no flow has a place to start."
+      : [
+          "One flow for each entry point the overview lists: how data moves from where the system starts. A solid arrow is a step the map confirms with an edge; a dashed one is a step only the model saw.",
+          "",
+          ...targets.flatMap((target) => {
+            const entry = facts.entryPoints.find((e) => e.id === target);
+            if (entry === undefined) throw new RangeError(`no entry ${target}`);
+            return [
+              `## ${code(target.slice(target.indexOf(":") + 1))}`,
+              "",
+              `A ${kindText(entry.kind)}, launched by ${code(entry.via)} at its line ${entry.line}.`,
+              "",
+              ...slots.render(
+                page,
+                "data-flow",
+                target,
+                flowFiles(facts, target),
+                2,
+              ),
+            ];
+          }),
+        ],
   );
   return {
-    path: "architecture/data-flows.md",
+    path: page,
     title: "Data flows",
     body,
     diagrams: [],
