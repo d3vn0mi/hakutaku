@@ -1,0 +1,24 @@
+{
+  "generator": "hakutaku docs",
+  "schema": 1,
+  "hakutaku": "<version>",
+  "repo": "observatory",
+  "builtCommit": "5f7b72a77e7a",
+  "levels": [
+    "architecture",
+    "technical"
+  ],
+  "pages": [
+    {
+      "path": "README.md",
+      "level": null,
+      "title": "Documentation of observatory"
+    },
+    {
+      "path": "architecture/overview.md",
+      "level": "architecture",
+      "title": "Architecture overview"
+    }
+  ],
+  "kept": []
+}

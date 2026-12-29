@@ -10,7 +10,8 @@
       "!!**/playwright-report",
       "!!fixtures",
       "!engines.lock.json",
-      "!test/golden/**/*.json"
+      "!test/golden/**/*.json",
+      "!test/golden/docs"
     ]
   },
   "formatter": {

@@ -164,10 +164,12 @@ for (const c of CASES) {
   });
 }
 
-// The paths, relative to dir, of the .json files under it at any depth.
+// The paths, relative to dir, of the .json files under it at any depth, but for docs/, which
+// docs.test.ts pins.
 function jsonFiles(dir: string, under = ""): string[] {
   return readdirSync(join(dir, under), { withFileTypes: true }).flatMap((e) => {
     const path = under === "" ? e.name : `${under}/${e.name}`;
+    if (path === "docs") return [];
     if (e.isDirectory()) return jsonFiles(dir, path);
     return e.name.endsWith(".json") ? [path] : [];
   });

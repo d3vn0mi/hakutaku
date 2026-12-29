@@ -10,8 +10,19 @@ import { count, lines, type Page, table } from "../page.js";
 
 export function overviewPage(facts: Facts): Page {
   const { tallies, components, dependsOn } = facts;
+  // The diagram draws the components most imports touch, so the strongest dependencies show;
+  // ties keep the components' own order, by rank.
+  const weight = new Map<string, number>();
+  for (const d of dependsOn) {
+    weight.set(d.from, (weight.get(d.from) ?? 0) + d.imports);
+    weight.set(d.to, (weight.get(d.to) ?? 0) + d.imports);
+  }
+  const byWeight = components
+    .map((c, i) => ({ c, i, w: weight.get(c.path) ?? 0 }))
+    .sort((a, b) => b.w - a.w || a.i - b.i)
+    .map(({ c }) => c);
   const diagram = flowchart({
-    nodes: components.map((c) => ({ key: c.path, label: c.path })),
+    nodes: byWeight.map((c) => ({ key: c.path, label: c.path })),
     edges: dependsOn.map((d) => ({
       from: d.from,
       to: d.to,
@@ -24,7 +35,7 @@ export function overviewPage(facts: Facts): Page {
   const drawn =
     diagram.leftOut === 0
       ? "Every component is drawn."
-      : `${diagram.nodes.length} of ${components.length} components are drawn, the highest ranked; ${count(diagram.leftOut, "component")} left out of the diagram, and every one is listed below.`;
+      : `${diagram.nodes.length} of ${components.length} components are drawn: those the most imports between components touch. ${count(diagram.leftOut, "component")} left out of the diagram; every one is listed below.`;
   const body = lines(
     "# Architecture overview",
     "",

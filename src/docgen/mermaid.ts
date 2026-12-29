@@ -1,9 +1,9 @@
 // Mermaid diagrams for the docs. A diagram draws at most DIAGRAM_CAP nodes, the first ones given
 // (callers give them ranked), with only the edges between drawn nodes, and says how many nodes it
-// left out. Node ids are generated from the node keys (escape.ts nodeIds), labels are quoted with
+// left out. Node ids are n0, n1, … in drawing order, never repository text; labels are quoted with
 // every character a label could break on written as an entity, so no repository text decides the
 // diagram's structure.
-import { mermaidLabel, nodeIds } from "./escape.js";
+import { mermaidLabel } from "./escape.js";
 
 export const DIAGRAM_CAP = 12;
 
@@ -46,7 +46,7 @@ export function flowchart(
   const nodes = unique.slice(0, cap);
   const drawn = new Set(nodes.map((n) => n.key));
   const edges = graph.edges.filter((e) => drawn.has(e.from) && drawn.has(e.to));
-  const ids = nodeIds(drawn);
+  const ids = new Map(nodes.map((n, i) => [n.key, `n${i}`]));
   const idOf = (key: string): string => {
     const id = ids.get(key);
     if (id === undefined) throw new RangeError("an edge names an unknown node");
