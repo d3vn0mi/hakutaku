@@ -3,6 +3,10 @@
 
 `web/src/testing/` holds 0 production files and 1 test file, 22 lines in all. None of its files is in the core set, and none is an entry point.
 
+## Summary
+
+*No explanation is written for this yet. An agent writes it to `explain/summary-web-src-testing-444d11bc.md`, against the source hash `52ecd36546cef2046d2fa8a1d6ab63694ef4d7936de4e4f514068409a34aa992`.*
+
 ## Neighbourhood
 
 No production file of another component imports its files, or is imported by them.

@@ -3,6 +3,14 @@
 
 `observatory` holds 71 production files and 38 test files, 2815 lines in all, in 19 components. Files by language: JavaScript 3, Python 37, shell 4, TypeScript 65.
 
+## Summary
+
+> **Inferred.** A model wrote this from the code; check it before relying on it.
+>
+> **Stale.** The code it covers changed after it was written.
+>
+> Observatory computes where the planets are and draws the sky they are in\. MODEL\-SENTINEL
+
 ## Components and how they depend on each other
 
 An arrow is a component whose production files import another's; its label counts the imports.

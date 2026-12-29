@@ -3,6 +3,10 @@
 
 `web/src/api/` holds 5 production files and 4 test files, 257 lines in all. 1 of its files is in the core set, and none is an entry point.
 
+## Summary
+
+*No explanation is written for this yet. An agent writes it to `explain/summary-web-src-api-e97073c7.md`, against the source hash `8259c64467632a959c601a57166f91f43ecd6dffd57369348a816110d63fe854`.*
+
 ## Neighbourhood
 
 An arrow is a component whose production files import another's; its label counts the imports.

@@ -3,6 +3,10 @@
 
 `web/app/` holds 3 production files and 0 test files, 99 lines in all. 1 of its files is in the core set, and 2 are entry points.
 
+## Summary
+
+*No explanation is written for this yet. An agent writes it to `explain/summary-web-app-49116f61.md`, against the source hash `f6051e7246f10d20bb1c0f94ee065c3db7350ed292deea2dcd245b1e1d9b455c`.*
+
 ## Neighbourhood
 
 An arrow is a component whose production files import another's; its label counts the imports.

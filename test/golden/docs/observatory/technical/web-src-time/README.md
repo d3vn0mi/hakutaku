@@ -3,6 +3,10 @@
 
 `web/src/time/` holds 2 production files and 2 test files, 88 lines in all. 1 of its files is in the core set, and none is an entry point.
 
+## Summary
+
+*No explanation is written for this yet. An agent writes it to `explain/summary-web-src-time-6a80da13.md`, against the source hash `3c0f2bb30ec67880fcc8833b4f33da3df792488f670abcf57c51510f57c5343b`.*
+
 ## Neighbourhood
 
 An arrow is a component whose production files import another's; its label counts the imports.

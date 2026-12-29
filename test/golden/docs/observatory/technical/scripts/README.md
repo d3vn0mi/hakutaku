@@ -3,6 +3,10 @@
 
 `scripts/` holds 4 production files and 0 test files, 107 lines in all. 1 of its files is in the core set, and 2 are entry points.
 
+## Summary
+
+*No explanation is written for this yet. An agent writes it to `explain/summary-scripts-a3e5b0c9.md`, against the source hash `272441939a3ed8bfd8a45a90e865aab119816bda43f3d353a9f96c87adaa41fe`.*
+
 ## Neighbourhood
 
 No production file of another component imports its files, or is imported by them.

@@ -3,6 +3,10 @@
 
 `web/src/cli/` holds 2 production files and 2 test files, 86 lines in all. 1 of its files is in the core set, and 1 is an entry point.
 
+## Summary
+
+*No explanation is written for this yet. An agent writes it to `explain/summary-web-src-cli-f069cf7e.md`, against the source hash `662999d8ed5d8ecd7b2ebb1e49cdd20e38171652620d76d9be8de27552a110c9`.*
+
 ## Neighbourhood
 
 An arrow is a component whose production files import another's; its label counts the imports.

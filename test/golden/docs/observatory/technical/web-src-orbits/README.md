@@ -3,6 +3,10 @@
 
 `web/src/orbits/` holds 5 production files and 4 test files, 222 lines in all. 3 of its files are in the core set, and none is an entry point.
 
+## Summary
+
+*No explanation is written for this yet. An agent writes it to `explain/summary-web-src-orbits-55649ccc.md`, against the source hash `693012210d4dc8705afcf10012f294f4f8d2c9d1a389e227eac7ecd2f3b602c0`.*
+
 ## Neighbourhood
 
 An arrow is a component whose production files import another's; its label counts the imports.

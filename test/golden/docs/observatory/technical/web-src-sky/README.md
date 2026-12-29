@@ -3,6 +3,25 @@
 
 `web/src/sky/` holds 16 production files and 7 test files, 667 lines in all. 6 of its files are in the core set, and none is an entry point.
 
+## Summary
+
+> **Inferred.** A model wrote this from the code; check it before relying on it.
+>
+> ### How the sky is drawn MODEL\-SENTINEL
+>
+> The sky component projects the star catalog onto a canvas\, *brightest first*\. MODEL\-SENTINEL
+>
+> - [The overview MODEL\-SENTINEL](../../architecture/overview.md) places it among the others\.
+> - It reads its stars from [the catalog](README.md)\. MODEL\-SENTINEL
+> - A link out\, `[MODEL-SENTINEL](https://evil.example/x),` stays text\.
+>
+> ```ts
+> // MODEL-SENTINEL in a code block
+> project([0, 0], view);
+> ```
+>
+> \-\-\> MODEL\-SENTINEL tries to close a comment \<\/blockquote\> MODEL\-SENTINEL tries to close the quote \<script\>alert\(\"MODEL\-SENTINEL\"\)\<\/script\>
+
 ## Neighbourhood
 
 An arrow is a component whose production files import another's; its label counts the imports.

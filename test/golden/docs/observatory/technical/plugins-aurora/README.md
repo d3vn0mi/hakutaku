@@ -3,6 +3,10 @@
 
 `plugins/aurora/` holds 2 production files and 1 test file, 63 lines in all. 1 of its files is in the core set, and 1 is an entry point.
 
+## Summary
+
+*No explanation is written for this yet. An agent writes it to `explain/summary-plugins-aurora-bb79dfae.md`, against the source hash `478f757a6360361a7bebe6773aad771ccdb043b4371752e868a21fc181cc9908`.*
+
 ## Neighbourhood
 
 No production file of another component imports its files, or is imported by them.

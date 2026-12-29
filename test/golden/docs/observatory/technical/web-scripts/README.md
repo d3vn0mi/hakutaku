@@ -3,6 +3,10 @@
 
 `web/scripts/` holds 2 production files and 0 test files, 39 lines in all. 1 of its files is in the core set, and 1 is an entry point.
 
+## Summary
+
+*No explanation is written for this yet. An agent writes it to `explain/summary-web-scripts-785b220a.md`, against the source hash `85a32dcf1d99049b5ee52d31b238e061b15c11748e8ecef699566b2ab3595070`.*
+
 ## Neighbourhood
 
 No production file of another component imports its files, or is imported by them.

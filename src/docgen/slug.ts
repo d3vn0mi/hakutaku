@@ -14,7 +14,7 @@ const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/;
 export function slugs(paths: Iterable<string>): Map<string, string> {
   const byBase = new Map<string, string[]>();
   for (const path of new Set(paths)) {
-    const base = baseOf(path);
+    const base = slugBase(path);
     const group = byBase.get(base);
     if (group === undefined) byBase.set(base, [path]);
     else group.push(path);
@@ -36,7 +36,9 @@ export function slugs(paths: Iterable<string>): Map<string, string> {
   return out;
 }
 
-function baseOf(path: string): string {
+// A path's readable name: lowercase letters, digits, "_" and "-", "root" for the top level and
+// "component" when nothing is left, a Windows device name suffixed.
+export function slugBase(path: string): string {
   const bare = path.replace(/\/+$/, "");
   if (bare === "" || bare === ".") return "root";
   let s = "";

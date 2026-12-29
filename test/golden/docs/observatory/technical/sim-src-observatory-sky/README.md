@@ -3,6 +3,10 @@
 
 `sim/src/observatory/sky/` holds 5 production files and 0 test files, 102 lines in all. 1 of its files is in the core set, and none is an entry point.
 
+## Summary
+
+*No explanation is written for this yet. An agent writes it to `explain/summary-sim-src-observatory-sky-e6f13c3d.md`, against the source hash `8f24d407489c60c551ff32c805c5a3cb5dcc647435a99c6398dac16385e7c40d`.*
+
 ## Neighbourhood
 
 An arrow is a component whose production files import another's; its label counts the imports.

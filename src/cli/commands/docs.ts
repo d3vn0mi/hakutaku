@@ -2,13 +2,17 @@
 // Writes the repo's documentation, from its store as it is, into docs/hakutaku/ in its checkout,
 // or into --out, and prints a short summary. Exit codes: 0 written, 1 failed (the message on
 // stderr), 2 a usage error.
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 import {
   applyOutput,
   buildDocs,
+  EXPLAIN_DIR,
   LEVELS,
   type Level,
+  levelOf,
   OutputError,
+  readExplain,
   resolveOutDir,
   scanOutput,
   shownPath,
@@ -94,6 +98,7 @@ async function run(argv: string[], io: CliIO): Promise<number> {
       repo: entry.id,
       levels,
       kept: state.kept(levels),
+      explain: readExplain(join(dir, EXPLAIN_DIR)),
       onInternalError: (err) =>
         io.stderr(`hakutaku docs: internal error: ${errorDetail(err)}\n`),
     });
@@ -115,6 +120,19 @@ async function run(argv: string[], io: CliIO): Promise<number> {
     if (result.skipped.length > 0) {
       lines.push(
         `left alone (not written by hakutaku): ${result.skipped.join(", ")}`,
+      );
+    }
+    const counted = { fresh: 0, stale: 0, missing: 0 };
+    for (const slot of built.slots) {
+      const level = levelOf(slot.page);
+      if (level === null || levels.includes(level)) counted[slot.status] += 1;
+    }
+    lines.push(
+      `explanations: ${counted.fresh} fresh, ${counted.stale} stale, ${counted.missing} missing`,
+    );
+    for (const problem of built.problems) {
+      lines.push(
+        `${EXPLAIN_DIR}/${problem.file}: ${problem.reason}; it is left alone and not shown`,
       );
     }
     const freshness = host.freshness(id);

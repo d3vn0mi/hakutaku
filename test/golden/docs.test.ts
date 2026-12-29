@@ -26,8 +26,10 @@ import {
   applyOutput,
   buildDocs,
   LEVELS,
+  readExplain,
   scanOutput,
 } from "../../src/docgen/index.js";
+import { INFERRED } from "../../src/docgen/slots.js";
 import type { Host } from "../../src/tools/index.js";
 import { HAKUTAKU_VERSION } from "../../src/version.js";
 import { fixedHost } from "../helpers/fixed-host.js";
@@ -71,6 +73,7 @@ function generate(h: Host): string {
     repo: REPO,
     levels: LEVELS,
     kept: state.kept(LEVELS),
+    explain: readExplain(join(out, "explain")),
     onInternalError: (err) => {
       throw err;
     },
@@ -139,4 +142,29 @@ it("writes the same tree twice", (ctx) => {
       readFileSync(join(a, path), "utf8"),
     );
   }
+});
+
+// The explain fixtures put MODEL-SENTINEL in every place model text can go, and
+// BAD-SENTINEL in a file hakutaku refuses: every line holding the first sits in a block quote
+// that hakutaku opened, and the second appears nowhere.
+it("writes model text only inside the blocks hakutaku opens", (ctx) => {
+  requireInCI(ctx, PYTHON);
+  if (host === undefined) throw new Error("no store was built");
+  const out = generate(host);
+  let seen = 0;
+  for (const path of filesUnder(out)) {
+    const text = readFileSync(join(out, path), "utf8");
+    expect(text.replace(/\\/g, ""), path).not.toContain("BAD-SENTINEL");
+    let inBlock = false;
+    for (const line of text.split("\n")) {
+      if (line === `> ${INFERRED}`) inBlock = true;
+      else if (!line.startsWith(">")) inBlock = false;
+      if (line.replace(/\\/g, "").includes("MODEL-SENTINEL")) {
+        seen += 1;
+        expect(inBlock, `${path}: ${line}`).toBe(true);
+      }
+    }
+  }
+  // the fixtures hold it in eight lines once rendered: the break-out attempts make one paragraph
+  expect(seen).toBe(8);
 });

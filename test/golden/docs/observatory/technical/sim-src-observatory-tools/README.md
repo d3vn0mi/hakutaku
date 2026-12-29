@@ -3,6 +3,10 @@
 
 `sim/src/observatory/tools/` holds 3 production files and 0 test files, 60 lines in all. 1 of its files is in the core set, and 1 is an entry point.
 
+## Summary
+
+*No explanation is written for this yet. An agent writes it to `explain/summary-sim-src-observatory-tools-d0553989.md`, against the source hash `b2c9690f581f466ce21955fcbe4747271d3594c9f6c62ecb3a89a4846f75e988`.*
+
 ## Neighbourhood
 
 An arrow is a component whose production files import another's; its label counts the imports.

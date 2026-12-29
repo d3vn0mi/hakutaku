@@ -6,6 +6,11 @@ import type { RepoId } from "../model/index.js";
 import type { Host, ToolError } from "../tools/index.js";
 import { HAKUTAKU_VERSION } from "../version.js";
 import { code, pageLink, text } from "./escape.js";
+import {
+  type ExplainProblem,
+  type ExplainRead,
+  NO_EXPLANATIONS,
+} from "./explain.js";
 import { type Facts, gatherFacts } from "./facts.js";
 import { JSON_MARKER, markdownFile } from "./marker.js";
 import { type Level, levelOf, type PlannedFile } from "./output.js";
@@ -17,20 +22,29 @@ import {
   overviewPage,
   qualityPage,
 } from "./pages/architecture.js";
-import { componentPages } from "./pages/technical.js";
+import { componentPagePaths, componentPages } from "./pages/technical.js";
 import { usagePage } from "./pages/usage.js";
+import { type SlotRecord, Slots } from "./slots.js";
 
+export {
+  type ExplainProblem,
+  type ExplainRead,
+  readExplain,
+} from "./explain.js";
 export {
   applyOutput,
   DEFAULT_OUT,
+  EXPLAIN_DIR,
   LEVELS,
   type Level,
+  levelOf,
   OutputError,
   type PlannedFile,
   resolveOutDir,
   scanOutput,
   shownPath,
 } from "./output.js";
+export type { SlotRecord, SlotStatus } from "./slots.js";
 
 export const MANIFEST_SCHEMA = 1;
 
@@ -39,18 +53,49 @@ export interface DocsInput {
   repo: RepoId;
   levels: readonly Level[];
   kept: readonly string[]; // marked pages of other levels, left in place
+  explain?: ExplainRead; // the explain/ files, none when left out
   onInternalError: (err: unknown) => void;
 }
 
+// slots: every slot of both levels, whatever levels were written, each with its page.
 export type DocsOut =
-  | { ok: true; files: PlannedFile[]; builtCommit: string }
+  | {
+      ok: true;
+      files: PlannedFile[];
+      builtCommit: string;
+      slots: readonly SlotRecord[];
+      problems: readonly ExplainProblem[];
+    }
   | { ok: false; error: ToolError };
+
+// The pages every run writes, whatever the repo holds; the component pages come on top.
+const FIXED_PAGES: readonly string[] = [
+  "README.md",
+  "architecture/overview.md",
+  "architecture/entry-points.md",
+  "architecture/data-flows.md",
+  "architecture/quality.md",
+  "architecture/limits.md",
+  "usage/README.md",
+];
+
+// The slots of a run: they resolve links to every page the run could write, so a link from a
+// slot does not depend on the levels asked for.
+export function slotsFor(facts: Facts, read: ExplainRead): Slots {
+  const components = componentPagePaths(facts);
+  const pages = new Set([...FIXED_PAGES, ...components.values()]);
+  return new Slots(facts, read, pages, components);
+}
 
 export function buildDocs(input: DocsInput): DocsOut {
   const gathered = gatherFacts(input.host, input.repo, input.onInternalError);
   if (!gathered.ok) return gathered;
   const { facts } = gathered;
-  const pages = levelPages(facts).filter((p) => {
+  const read = input.explain ?? NO_EXPLANATIONS;
+  const slots = slotsFor(facts, read);
+  // every page is built, so every slot is known, then only the levels asked for are written
+  const built = levelPages(facts, slots);
+  const pages = built.filter((p) => {
     const level = levelOf(p.path);
     return level === null || input.levels.includes(level);
   });
@@ -63,19 +108,25 @@ export function buildDocs(input: DocsInput): DocsOut {
     path: "manifest.json",
     content: manifestText(input, facts.builtCommit, all),
   });
-  return { ok: true, files, builtCommit: facts.builtCommit };
+  return {
+    ok: true,
+    files,
+    builtCommit: facts.builtCommit,
+    slots: slots.all(),
+    problems: read.problems,
+  };
 }
 
 // Every page of both levels, in reading order.
-function levelPages(facts: Facts): Page[] {
+function levelPages(facts: Facts, slots: Slots): Page[] {
   return [
-    overviewPage(facts),
+    overviewPage(facts, slots),
     entryPointsPage(facts),
     dataFlowsPage(facts),
     qualityPage(facts),
     limitsPage(facts),
     usagePage(facts),
-    ...componentPages(facts),
+    ...componentPages(facts, slots),
   ];
 }
 

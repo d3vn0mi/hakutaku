@@ -10,6 +10,7 @@ import { cellCode, code, codeBlock, linkBetween, text } from "../escape.js";
 import type { ComponentFacts, Facts } from "../facts.js";
 import { flowchart } from "../mermaid.js";
 import { count, lines, type Page, table } from "../page.js";
+import type { Slots } from "../slots.js";
 import { slugs } from "../slug.js";
 
 // The definitions a page details, the callers and callees each names, and the examples a page
@@ -18,18 +19,33 @@ const TOP_DEFS = 8;
 const STRONGEST = 3;
 const EXAMPLES = 3;
 
-// Every component's page, in the overview's order of components.
-export function componentPages(facts: Facts): Page[] {
+// Each component's page path, by the component's path.
+export function componentPagePaths(facts: Facts): Map<string, string> {
   const names = slugs(facts.components.map((c) => c.path));
-  const pathOf = (component: string): string =>
-    `technical/${names.get(component)}/README.md`;
-  return facts.components.map((c) => componentPage(facts, c, pathOf));
+  return new Map(
+    facts.components.map((c) => [
+      c.path,
+      `technical/${names.get(c.path)}/README.md`,
+    ]),
+  );
+}
+
+// Every component's page, in the overview's order of components.
+export function componentPages(facts: Facts, slots: Slots): Page[] {
+  const paths = componentPagePaths(facts);
+  const pathOf = (component: string): string => {
+    const path = paths.get(component);
+    if (path === undefined) throw new RangeError(`no page for ${component}`);
+    return path;
+  };
+  return facts.components.map((c) => componentPage(facts, c, pathOf, slots));
 }
 
 function componentPage(
   facts: Facts,
   c: ComponentFacts,
   pathOf: (component: string) => string,
+  slots: Slots,
 ): Page {
   const { ix } = facts;
   const info = ix.componentByPath.get(c.path);
@@ -57,6 +73,9 @@ function componentPage(
     "",
     `${code(c.path)} holds ${count(c.files, "production file")} and ${count(c.tests, "test file")}, ${count(c.lines, "line")} in all. ${c.coreFiles === 0 ? "None of its files is" : count(c.coreFiles, "of its files is", "of its files are")} in the core set, and ${c.entryPoints === 0 ? "none is an entry point" : count(c.entryPoints, "is an entry point", "are entry points")}.`,
     "",
+    "## Summary",
+    "",
+    slots.render(path, "summary", c.id, [...production, ...tests], 2),
     "## Neighbourhood",
     "",
     near.body,

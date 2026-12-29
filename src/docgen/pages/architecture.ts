@@ -16,8 +16,9 @@ import { cellCode, code, text } from "../escape.js";
 import type { Facts } from "../facts.js";
 import { flowchart } from "../mermaid.js";
 import { count, lines, type Page, table } from "../page.js";
+import type { Slots } from "../slots.js";
 
-export function overviewPage(facts: Facts): Page {
+export function overviewPage(facts: Facts, slots: Slots): Page {
   const { tallies, components, dependsOn } = facts;
   // The diagram draws the components most imports touch, so the strongest dependencies show;
   // ties keep the components' own order, by rank.
@@ -50,6 +51,17 @@ export function overviewPage(facts: Facts): Page {
     "",
     `${code(facts.repo)} holds ${count(tallies.files, "production file")} and ${count(tallies.tests, "test file")}, ${count(tallies.lines, "line")} in all, in ${count(components.length, "component")}.${languages === "" ? "" : ` Files by language: ${languages}.`}`,
     "",
+    "## Summary",
+    "",
+    // the summary covers the system as a whole; its source is the core set, so it goes stale
+    // when the files the rest depends on change, not on every commit
+    slots.render(
+      "architecture/overview.md",
+      "summary",
+      `${facts.repo}:`,
+      tallies.core,
+      2,
+    ),
     "## Components and how they depend on each other",
     "",
     "An arrow is a component whose production files import another's; its label counts the imports.",

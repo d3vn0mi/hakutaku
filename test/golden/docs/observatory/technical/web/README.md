@@ -3,6 +3,10 @@
 
 `web/` holds 2 production files and 0 test files, 22 lines in all. 1 of its files is in the core set, and none is an entry point.
 
+## Summary
+
+*No explanation is written for this yet. An agent writes it to `explain/summary-web-1b7ed2c3.md`, against the source hash `564c5ed88917350df8d05b67d9f3283d479f1fdef3b566ed1579bd3169fd2626`.*
+
 ## Neighbourhood
 
 No production file of another component imports its files, or is imported by them.

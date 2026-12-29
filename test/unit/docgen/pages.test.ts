@@ -1,14 +1,16 @@
 // The pages of the docs, on the tiny store's facts: what each page lists, in which order, and
 // what it says when the map holds nothing for a section.
 import { describe, expect, it } from "vitest";
+import { NO_EXPLANATIONS } from "../../../src/docgen/explain.js";
 import { type Facts, gatherFacts } from "../../../src/docgen/facts.js";
+import { slotsFor } from "../../../src/docgen/index.js";
 import {
   dataFlowsPage,
   entryPointsPage,
   limitsPage,
   qualityPage,
 } from "../../../src/docgen/pages/architecture.js";
-import { componentPages } from "../../../src/docgen/pages/technical.js";
+import { componentPages as pagesWithSlots } from "../../../src/docgen/pages/technical.js";
 import { usagePage } from "../../../src/docgen/pages/usage.js";
 import type { StoreContent } from "../../../src/store/index.js";
 import { type FixedHostOptions, fixedHost } from "../../helpers/fixed-host.js";
@@ -28,6 +30,8 @@ const factsOf = (
   return out.facts;
 };
 const tiny = (opts?: TinyOptions) => factsOf(tinyContent(opts));
+const componentPages = (facts: Facts) =>
+  pagesWithSlots(facts, slotsFor(facts, NO_EXPLANATIONS));
 
 // Text with its Markdown escapes taken out, as a reader sees it.
 const plain = (s: string): string => s.replace(/\\([!-/:-@[-`{-~])/g, "$1");

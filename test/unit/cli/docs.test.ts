@@ -3,6 +3,7 @@
 import {
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -229,4 +230,44 @@ it("with --level architecture on a fresh directory writes no technical page", as
   ).toBe(0);
   expect(existsSync(join(docsDir(), "technical"))).toBe(false);
   expect(existsSync(join(docsDir(), "architecture/overview.md"))).toBe(true);
+});
+
+it("counts the explanations of the levels it writes, and reports refused files", async () => {
+  const explain = join(docsDir(), "explain");
+  mkdirSync(explain, { recursive: true });
+  writeFileSync(join(explain, "summary-bad-00000000.md"), "no front matter");
+  const first = capture();
+  expect(await main(["docs", "tiny"], first.io)).toBe(0);
+  expect(first.c.out).toContain("explanations: 0 fresh, 0 stale, 5 missing");
+  expect(first.c.out).toContain(
+    'explain/summary-bad-00000000.md: the front matter must open with a line "---"; it is left alone and not shown',
+  );
+  const technical = capture();
+  expect(
+    await main(["docs", "tiny", "--level", "technical"], technical.io),
+  ).toBe(0);
+  expect(technical.c.out).toContain(
+    "explanations: 0 fresh, 0 stale, 4 missing",
+  );
+});
+
+it("leaves every file of explain/ as it found it", async () => {
+  const explain = join(docsDir(), "explain");
+  mkdirSync(join(explain, "sub"), { recursive: true });
+  const files: Record<string, string> = {
+    "summary-lib-00000000.md": "---\n{}\n---\nx",
+    "notes.txt": "kept",
+    "sub/deep.md": "kept too",
+  };
+  for (const [path, text] of Object.entries(files)) {
+    writeFileSync(join(explain, path), text);
+  }
+  expect(await main(["docs", "tiny"], capture().io)).toBe(0);
+  expect(await main(["docs", "tiny"], capture().io)).toBe(0);
+  for (const [path, text] of Object.entries(files)) {
+    expect(readFileSync(join(explain, path), "utf8")).toBe(text);
+  }
+  expect(readdirSync(explain).sort()).toEqual(
+    ["notes.txt", "sub", "summary-lib-00000000.md"].sort(),
+  );
 });
