@@ -46,13 +46,14 @@ export type HostileCaseId =
   | "dotdot-path"
   | "injected-comment"
   | "markup-names"
+  | "docs-markup"
   | "minified-50mb"
   | "engine-failure-text"
   | "separator-names";
 
 export interface HostileCase {
   id: HostileCaseId;
-  stage: string; // "export", "extract", "query" or "viewer"
+  stage: string; // "export", "extract", "query", "viewer" or "docs"
   vector: string;
   expect: string;
   // How a test shows that the fixture fires: stock git, Python or an engine running the vector

@@ -369,6 +369,24 @@ it("builds coverage from the merge, the build's tiers and the export", () => {
       cycleDifferences: 2,
     }).cycleSeverity,
   ).toBe("warn");
+  // the files of committed docs the export left out, summed over their folders, only when some were
+  const docs = coverageOf({
+    input: {
+      ...input,
+      manifest: {
+        ...input.manifest,
+        generatedDocs: [
+          { path: "docs/hakutaku/", files: 5 },
+          { path: "web/docs/", files: 2 },
+        ],
+      },
+    },
+    ...merged,
+    tiers,
+    cycleDifferences: 2,
+  });
+  expect(docs.generatedDocs).toBe(7);
+  expect(Object.keys(coverage)).not.toContain("generatedDocs");
 });
 
 it("sums the redactions of sources, signatures, receivers, specifiers, entry names, external names and link targets", () => {

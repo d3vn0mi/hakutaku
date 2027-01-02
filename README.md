@@ -21,6 +21,9 @@ hakutaku map ~/code/observatory
 # Explore the map in your browser, on 127.0.0.1 behind a session token
 hakutaku view observatory --open
 
+# Write its documentation, at two levels, into docs/hakutaku
+hakutaku docs observatory
+
 # Serve the tools to an agent, over stdio
 hakutaku mcp observatory
 ```
@@ -354,6 +357,27 @@ you add `--with-source`. [The live demo](https://d3vn0mi.github.io/hakutaku/) is
 sample's map, with its sources, which are synthetic. [The viewer guide](docs/viewer.md) covers the
 viewer in full.
 
+## Documentation
+
+`hakutaku docs observatory` writes Markdown documentation of a mapped repository into `docs/hakutaku`
+in its checkout, from the store alone, with no model call and no network:
+
+- **Architecture:** an overview with a diagram of the components and the imports between them, the
+  entry points and what launches them, the data flows, import cycles, broken rules and hotspots, and
+  what the map could not see.
+- **Technical:** a page for each component, with its files, its core definitions and who uses them, a
+  diagram of its neighbourhood, and examples from the tests that call it.
+- **Usage:** how each command, script and service is launched.
+- **`manifest.json`:** what the docs hold, as data, with a content hash.
+
+Some sections need prose no map holds: what a component is for, how data moves. hakutaku writes
+`brief.md`, a brief for **your own agent**, which reads the facts through hakutaku's MCP tools and
+writes each explanation to `docs/hakutaku/explain/`. The next run puts them into the pages, inside a
+block marked as inferred, and marks one stale when the code it covers changes. Without an agent, the
+docs are complete in every fact and the explanations are left visibly empty. hakutaku writes only
+files that carry its marker, and a second run of the same store changes nothing.
+[The docs guide](docs/docs.md) covers the output, the explain files and the manifest.
+
 ## Languages and engines
 
 | Language | Imports, cycles and rules | Callers and references | Definitions |
@@ -417,8 +441,12 @@ vulnerability, follow [SECURITY.md](SECURITY.md), never a public issue.
 ## Limits and blind spots
 
 - **Not in v1:** security analysis proper, such as taint and data flow; writing or refactoring code;
-  model calls or summaries; questions across repositories, pull request impact and the Ownership
-  lens; a hosted or multi-user server; and any MCP transport other than stdio.
+  model calls, so hakutaku writes no summary itself, and the explanations in its generated docs come
+  from your own agent; questions across repositories, pull request impact and the Ownership lens; a
+  hosted or multi-user server; and any MCP transport other than stdio.
+- **The data flows in generated docs are a model's reading, not an analysis.** An agent writes them
+  as steps; hakutaku checks each step against the map and marks it confirmed or inferred, and every
+  flow sits under a warning that a model wrote it.
 - **Compiler-precise callers cover TypeScript, JavaScript and Python only.** Shell is matched by
   function name, and other languages appear as files, with their lines and history.
 - **Python callers are compiler-bound only at `deep` detail.** Below it, they are `scoped`.

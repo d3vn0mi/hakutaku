@@ -1,7 +1,13 @@
 // The snapshot. Each tree entry, in path order, is refused,
-// denied, removed as an engine config, recorded as a link (never created) or a submodule
-// (never followed), or kept as a regular file under snapshot/: created exclusively, read-only,
-// with every directory read-only once the last file is written.
+// denied, left out as generated docs, removed as an engine config, recorded as a link (never
+// created) or a submodule (never followed), or kept as a regular file under snapshot/: created
+// exclusively, read-only, with every directory read-only once the last file is written.
+//
+// Generated docs: a folder's (never the top level's) manifest.json, when it is one hakutaku docs
+// writes in full, and each file it names as its brief, a page or a page kept from another level,
+// at a path of the docs' own layout, that starts with the Markdown marker. Those are left out, so
+// a repo that commits its docs maps as it would without them. Nothing else: a forged manifest can
+// hide only files shaped and marked as hakutaku's own pages, never code or an explanation.
 import {
   chmodSync,
   closeSync,
@@ -16,6 +22,12 @@ import {
   writeSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import {
+  MARKER,
+  mayBeDocsManifest,
+  parseDocsManifest,
+} from "../docgen/marker.js";
+import { inLayout } from "../docgen/output.js";
 import { comparePaths } from "../model/index.js";
 import { isDenied } from "../redact/index.js";
 import { readBlobs, type TreeEntry } from "./git.js";
@@ -33,7 +45,7 @@ export type Snapshot = Pick<
   | "refused"
   | "metadataOnly"
   | "tree"
->;
+> & { generatedDocs: Array<{ path: string; files: number }> };
 
 type Row = ExportManifest["tree"][number];
 
@@ -57,7 +69,10 @@ export async function writeSnapshot(
     refused: [],
     metadataOnly: [],
     tree: [],
+    generatedDocs: [],
   };
+  const docs = await generatedDocFiles(repo, entries, denyExtra);
+  const leftOut = new Map<string, number>();
   // One row per entry kept, in path order; a blob's row is filled once it is read.
   const rows: Array<Row | null> = [];
   const pending: Array<{ entry: TreeEntry; row: number }> = [];
@@ -65,10 +80,13 @@ export async function writeSnapshot(
   for (const entry of entries) {
     const { path } = entry;
     const refused = refuseReason(path);
+    const docFolder = docs.get(path) ?? null;
     if (refused !== null) {
       snapshot.refused.push({ path, reason: refused });
     } else if (isDenied(path, denyExtra)) {
       snapshot.denied += 1;
+    } else if (docFolder !== null) {
+      leftOut.set(docFolder, (leftOut.get(docFolder) ?? 0) + 1);
     } else if (isEngineConfig(path)) {
       snapshot.engineConfigsRemoved.push(path);
     } else if (entry.mode === "160000") {
@@ -108,11 +126,89 @@ export async function writeSnapshot(
     },
   );
   sealDirectories(dir);
+  snapshot.generatedDocs = [...leftOut]
+    .sort(([a], [b]) => comparePaths(a, b))
+    .map(([path, files]) => ({ path, files }));
   snapshot.tree = rows.filter((row): row is Row => row !== null);
   snapshot.files = snapshot.tree.length;
   // Refusals found while writing come after those found while listing.
   snapshot.refused.sort((a, b) => comparePaths(a.path, b.path));
   return snapshot;
+}
+
+const DOCS_MANIFEST = "manifest.json";
+const REGULAR = new Set(["100644", "100755"]);
+
+// Reads the blobs of entries, in order, and hands each to take with its entry.
+async function readEntries(
+  repo: string,
+  entries: readonly TreeEntry[],
+  take: (entry: TreeEntry, bytes: Uint8Array) => void,
+): Promise<void> {
+  let next = 0;
+  await readBlobs(
+    repo,
+    entries.map((e) => e.sha),
+    async (_sha, bytes) => {
+      const entry = entries[next];
+      next += 1;
+      if (entry === undefined)
+        throw new Error("git cat-file answered a blob too many");
+      take(entry, bytes);
+    },
+  );
+}
+
+// The files of committed docs that hakutaku docs wrote, each with its folder (ending in "/"):
+// a folder's manifest.json, when its text is one hakutaku docs writes in full, and each file
+// that manifest names as its brief or a page, at a path of the docs' own layout, that starts with
+// the Markdown marker. Nothing else under the folder is left out: a forged manifest can hide
+// only files shaped as hakutaku's own pages, and the explanations, an agent's text, stay mapped.
+async function generatedDocFiles(
+  repo: string,
+  entries: readonly TreeEntry[],
+  denyExtra: readonly string[],
+): Promise<Map<string, string>> {
+  const usable = (e: TreeEntry): boolean =>
+    REGULAR.has(e.mode) &&
+    refuseReason(e.path) === null &&
+    !isDenied(e.path, denyExtra);
+  const manifests = entries.filter(
+    (e) => usable(e) && e.path.endsWith(`/${DOCS_MANIFEST}`),
+  );
+  const byPath = new Map(entries.map((e) => [e.path, e]));
+  const out = new Map<string, string>();
+  const pages: Array<{ entry: TreeEntry; folder: string }> = [];
+  await readEntries(repo, manifests, (entry, bytes) => {
+    if (!mayBeDocsManifest(bytes)) return;
+    const parsed = parseDocsManifest(decoder.decode(bytes));
+    if (parsed === null) return;
+    const folder = entry.path.slice(0, -DOCS_MANIFEST.length);
+    out.set(entry.path, folder);
+    for (const rel of new Set([
+      parsed.brief,
+      ...parsed.pages,
+      ...parsed.kept,
+    ])) {
+      if (!rel.endsWith(".md") || !inLayout(rel)) continue;
+      const page = byPath.get(`${folder}${rel}`);
+      if (page !== undefined && usable(page))
+        pages.push({ entry: page, folder });
+    }
+  });
+  const folderOf = new Map(pages.map((p) => [p.entry.path, p.folder]));
+  await readEntries(
+    repo,
+    pages.map((p) => p.entry),
+    (entry, bytes) => {
+      const start = decoder.decode(bytes.subarray(0, MARKER.length + 1));
+      const folder = folderOf.get(entry.path);
+      if (folder !== undefined && start === `${MARKER}\n`) {
+        out.set(entry.path, folder);
+      }
+    },
+  );
+  return out;
 }
 
 // The names a case-insensitive file system holds, as macOS's does by default, which also

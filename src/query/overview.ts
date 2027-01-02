@@ -80,23 +80,31 @@ function componentAnswer(
 }
 
 // A file with its dependents rank, as every core file has.
-type Ranked = FileInfo & { readonly rank: number };
+export type Ranked = FileInfo & { readonly rank: number };
 
 const isRanked = (f: FileInfo): f is Ranked => f.rank !== null;
 
 // What the repo answer counts per component.
-interface ComponentTally {
+export interface ComponentTally {
   best: number | null; // the best rank of its files
   coreFiles: number;
   entryPoints: number;
 }
 
-function repoAnswer(
-  store: Store,
-  ix: StoreIndex,
-  q: QueryCtx,
-): OverviewRepoAnswer {
-  const caps = INLINE_CAPS.repo;
+// What the repo answer counts, uncapped: the totals, the core set by rank, the hotspots by
+// score, and every component in the answer's order with its tally. hakutaku docs reads it too,
+// so the docs list what the answer lists, in full.
+export interface RepoTallies {
+  files: number;
+  tests: number;
+  lines: number;
+  languages: Array<[string, number]>; // by language name
+  core: Ranked[];
+  hot: FileInfo[];
+  components: Array<{ component: ComponentInfo; tally: ComponentTally }>;
+}
+
+export function repoTallies(ix: StoreIndex): RepoTallies {
   let files = 0;
   let tests = 0;
   let lines = 0;
@@ -147,6 +155,25 @@ function repoAnswer(
       nullsLast(a.tally.best, b.tally.best) ||
       comparePaths(a.component.path, b.component.path),
   );
+  return {
+    files,
+    tests,
+    lines,
+    languages: [...languages].sort(([a], [b]) => comparePaths(a, b)),
+    core,
+    hot,
+    components,
+  };
+}
+
+function repoAnswer(
+  store: Store,
+  ix: StoreIndex,
+  q: QueryCtx,
+): OverviewRepoAnswer {
+  const caps = INLINE_CAPS.repo;
+  const { files, tests, lines, languages, core, hot, components } =
+    repoTallies(ix);
   const dependsOn = componentImports(ix);
   const entryPoints = entryPointRows(store, ix);
   return {
@@ -157,9 +184,7 @@ function repoAnswer(
     files,
     tests,
     lines,
-    languages: Object.fromEntries(
-      [...languages].sort(([a], [b]) => comparePaths(a, b)),
-    ),
+    languages: Object.fromEntries(languages),
     coreSet: {
       files: core.length,
       ofFiles: files,
@@ -223,7 +248,7 @@ function nullsLast(a: number | null, b: number | null): number {
 
 // The resolved imports from a production file in one component to a production file in
 // another, counted per pair of components: by count descending, then the from and to paths.
-function componentImports(
+export function componentImports(
   ix: StoreIndex,
 ): Array<{ from: ComponentInfo; to: ComponentInfo; imports: number }> {
   const pairs = new Map<
@@ -260,7 +285,7 @@ function componentImports(
   );
 }
 
-interface EntryPointRow {
+export interface EntryPointRow {
   file_id: number;
   def_id: number | null;
   kind: EntryKind;
@@ -270,7 +295,7 @@ interface EntryPointRow {
 
 // The entry points other than dev scripts, by their file's rank and path, then kind, then
 // manifest line; rows that tie keep the store's row order.
-function entryPointRows(store: Store, ix: StoreIndex): EntryPointRow[] {
+export function entryPointRows(store: Store, ix: StoreIndex): EntryPointRow[] {
   const rows = store.db
     .prepare(
       "SELECT file_id, def_id, kind, manifest_file_id, manifest_line FROM entry_points WHERE kind <> 'dev-script' ORDER BY file_id, kind, manifest_file_id, manifest_line, name",
@@ -294,7 +319,7 @@ interface CycleRow {
 
 // The number of cycles, and the first cap of them by cycle_id, each as the file IDs of its
 // stored chain in ord order.
-function cyclesOf(
+export function cyclesOf(
   store: Store,
   ix: StoreIndex,
   cap: number,

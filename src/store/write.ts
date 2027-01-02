@@ -356,6 +356,13 @@ function coverageJson(coverage: Coverage): string {
       ),
     ]);
   }
+  // then, only when the export left out files of committed docs
+  if (coverage.generatedDocs !== undefined) {
+    entries.push([
+      "generatedDocs",
+      json(coverage.generatedDocs, "meta.coverage.generatedDocs"),
+    ]);
+  }
   return objectJson(entries);
 }
 

@@ -1,5 +1,5 @@
-// Every hostile case is run by a suite: each case of cases.json whose stage is export or
-// extract is named, once, by the test file of its stage, so that a new case cannot go
+// Every hostile case is run by a suite: each case of cases.json whose stage is export, extract
+// or docs is named, once, by the test file of its stage, so that a new case cannot go
 // untested. The query and viewer cases are left to the suites of the MCP server and the viewer,
 // by name. Every case states its positive control.
 import { readFileSync } from "node:fs";
@@ -13,7 +13,7 @@ const read = (relative: string): string =>
 // The cases other suites run.
 const ELSEWHERE: readonly string[] = ["injected-comment", "markup-names"];
 
-const STAGES = ["export", "extract"] as const;
+const STAGES = ["export", "extract", "docs"] as const;
 type Stage = (typeof STAGES)[number];
 
 // The case ids a test file names: every test whose title starts "<case id>: ", its it( at the
@@ -64,17 +64,18 @@ function caseProblems(
   return problems;
 }
 
-it("names every export and extract case in the test file of its stage, once each, and gives every case a control", () => {
+it("names every export, extract and docs case in the test file of its stage, once each, and gives every case a control", () => {
   const cases: HostileCase[] = JSON.parse(
     read("../../fixtures/hostile/cases.json"),
   );
   const named = {
     export: namedCases(read("./export.test.ts")),
     extract: namedCases(read("./extract.test.ts")),
+    docs: namedCases(read("./docs.test.ts")),
   };
   expect(caseProblems(cases, named, ELSEWHERE)).toEqual([]);
   // the files name what cases.json holds, not an empty list matched with an empty list
-  expect([...named.export, ...named.extract].sort()).toEqual(
+  expect([...named.export, ...named.extract, ...named.docs].sort()).toEqual(
     cases
       .filter((c) => !ELSEWHERE.includes(c.id))
       .map((c) => c.id)
@@ -116,7 +117,7 @@ it("names each problem: a case untested or tested twice, a stage with no suite, 
   expect(
     caseProblems(
       cases,
-      { export: ["a", "c", "f", "g"], extract: ["c", "d", "d", "x"] },
+      { export: ["a", "c", "f", "g"], extract: ["c", "d", "d", "x"], docs: [] },
       ["f"],
     ),
   ).toEqual([
@@ -130,6 +131,10 @@ it("names each problem: a case untested or tested twice, a stage with no suite, 
     "x: named by extract.test.ts, but not a case",
   ]);
   expect(
-    caseProblems(cases.slice(0, 3), { export: ["a", "b"], extract: ["c"] }, []),
+    caseProblems(
+      cases.slice(0, 3),
+      { export: ["a", "b"], extract: ["c"], docs: [] },
+      [],
+    ),
   ).toEqual([]);
 });

@@ -96,6 +96,14 @@
     "detail": "quick"
   },
   {
+    "id": "docs-markup",
+    "stage": "docs",
+    "vector": "Components, files and a launched command whose names hold Markdown links, fences, table pipes, headings, raw HTML, Mermaid breakouts and init directives, link-shaped words, and a directory worded as instructions to the agent that reads the brief; explain files that try to leave the inferred block.",
+    "expect": "Every generated page stays well-formed: fences balanced, every Mermaid line one node or one edge, no raw HTML and no link out of the docs, model text only inside a block hakutaku opens, and every name in the brief quoted in code",
+    "control": "Written raw into a Markdown list and a Mermaid diagram, as a generator that does not escape would, the names break the page: the test's checker finds a link out, raw HTML, a stray Mermaid line and an instruction outside any quote.",
+    "detail": "quick"
+  },
+  {
     "id": "minified-50mb",
     "stage": "extract",
     "vector": "A one-line JavaScript file of exactly 52,428,800 bytes, written at run time.",

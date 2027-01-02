@@ -87,6 +87,10 @@ export interface ExportManifest {
     path: string;
     reason: "size" | "minified" | "generated";
   }>;
+  // The folders hakutaku docs wrote, found by their manifest.json; that file and their Markdown
+  // files are left out of the snapshot, so committing the docs does not change the map. In path
+  // order, each with the number of files left out. Absent from an export of an older hakutaku.
+  generatedDocs?: Array<{ path: string; files: number }>;
   // every entry kept (regular files, links and submodules), in comparePaths order
   tree: Array<{ path: string; mode: GitMode; blob: string; bytes: number }>;
 }
@@ -249,6 +253,7 @@ async function writeExport(
     submodules: snapshot.submodules,
     refused: snapshot.refused,
     metadataOnly: snapshot.metadataOnly,
+    generatedDocs: snapshot.generatedDocs,
     tree: snapshot.tree,
   };
   writeJson(join(out, "export.json"), manifest);

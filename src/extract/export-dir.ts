@@ -226,6 +226,9 @@ function checkManifest(value: unknown): asserts value is ExportManifest {
     path: isPath,
     reason: oneOf("size", "minified", "generated"),
   });
+  if (value.generatedDocs !== undefined) {
+    rows(file, value, "generatedDocs", { path: isString, files: isCount });
+  }
   rows(file, value, "tree", {
     path: isPath,
     mode: oneOf("100644", "100755", "120000", "160000"),

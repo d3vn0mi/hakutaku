@@ -203,6 +203,39 @@ instruction-shaped text.
   among them, render as text, on the served page and in an export, and the policy refuses a script
   the page did not ship.
 
+**In generated docs.** `hakutaku docs` writes Markdown that GitHub and editors render, so the same
+rule holds there, and its output directory is in reach of anyone who can commit to the repository.
+
+- Every name, path and ID from the repository is written as escaped text or a code span, and every
+  Mermaid label is quoted and escaped, so a name cannot add a link, HTML, a heading, a table cell or
+  a diagram line. A link-shaped word goes in code, since GFM makes links of bare URLs, `www.` names
+  and addresses even after an escape.
+- An explanation file is untrusted twice over: a model wrote it from repository text, and anyone can
+  commit one. hakutaku never passes it through. It parses the Markdown and writes a fixed subset
+  again: paragraphs, flat lists, lowered headings, emphasis, code and links into the docs. Anything
+  else, raw HTML, images, other links, quotes, tables and diagrams among them, comes out as escaped
+  text, inside a block that opens with hakutaku's own warning. Hop notes are plain text.
+- A data-flow hop names stable IDs only, and each is checked against the store; a hop naming
+  anything else is left out and reported.
+- The brief an agent reads quotes every repository name as a JSON string in a code span, and says
+  that what comes from the repository is data. hakutaku runs no agent.
+- hakutaku overwrites only files that carry its marker, and deletes only those at a path of its own
+  layout. Before it writes anything, it stops when anything but a marked regular file stands where
+  it writes a page, even under `--force`; that covers a forged `brief.md`, and reads each file where
+  it stands, so a file system that ignores case cannot swap one in. It removes an outdated brief
+  first and writes the new one last. It refuses a symlink in its output directory or at any depth
+  in `explain/`, and reads an explain file with `O_NOFOLLOW` and at most 64 KiB. It names pages of
+  another level left from an earlier run in the index, but does not link them.
+- When a repository holds docs hakutaku wrote, their manifest and the marked pages it names, at
+  paths of the docs' own layout, are left out of its map, and `code_search_text` counts them as a
+  blind spot. The manifest must be one hakutaku writes in full. A forged one can hide only
+  Markdown files shaped and marked as hakutaku's pages: no code, no launch manifest, and no
+  instruction file such as `CLAUDE.md`.
+- The `docs-markup` fixture names components, files and a launched command with links, fences,
+  pipes, headings, HTML, Mermaid breakouts and instructions to the agent, and an explain file tries
+  every way out of the inferred block. Every page of both levels stays well-formed, and the test's
+  control shows the same names breaking a page written raw.
+
 **The session and the Host.** `hakutaku view` binds to `127.0.0.1` on a free port, and prints a link
 that carries a random session token. Every API call must present the token, and the `Host` header
 must be `127.0.0.1:<port>` or `localhost:<port>`, so a page of another site, reached through a name
@@ -218,13 +251,16 @@ such a browser, open the link that `hakutaku view` prints instead of the page `-
 ## What hakutaku never does
 
 - **It never runs the analysed repository's code,** its configs, hooks or filters, its package
-  scripts, `setup.py`, `conftest.py` or its tests, and it never writes to the repository.
+  scripts, `setup.py`, `conftest.py` or its tests. It writes to the repository's checkout only when
+  you run `hakutaku docs`, and then only in its output directory, `docs/hakutaku` unless `--out`
+  names another, and only files that carry its marker.
 - **No network, except `hakutaku engines install`.** Installing the pinned engines is the one
   networked step, which `hakutaku map` also runs on first use, once you agree. A build, a query and
   the viewer reach nothing outside the machine: the viewer listens on `127.0.0.1` only, and loads
   nothing from anywhere else.
 - **No telemetry**, and no update checks.
-- **No model calls** of any kind. hakutaku does no summarising.
+- **No model calls** of any kind. hakutaku writes no summary itself: the explanations in generated
+  docs come from an agent you run, and hakutaku only reads the files it wrote.
 - **It never opens a path a model names.** No tool takes a file system path, a glob or a URL from a
   model and opens it: `repo` and every target resolve by string equality over what the store holds,
   and `path_glob` filters the stored paths and nothing else. After start-up, the MCP server starts no

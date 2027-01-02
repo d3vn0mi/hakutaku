@@ -79,6 +79,7 @@ it("gives only the lines BLIND_SPOT_LINES lists, and each of them", () => {
             unresolvedImports: 2,
             unmatchedBoundUses: 2,
             denied: 2,
+            generatedDocs: 2,
             noSourceFiles: 2,
             redactions: 2,
             shadowedPython: [

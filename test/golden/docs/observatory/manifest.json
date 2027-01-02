@@ -1,0 +1,1312 @@
+{
+  "generator": "hakutaku docs",
+  "schema": 1,
+  "hakutaku": "<version>",
+  "repo": "observatory",
+  "builtCommit": "5f7b72a77e7a",
+  "contentHash": "3abe696f1d7e10ffd507679a64da01a546458e861eb7f8d75e8c4d1711865ddd",
+  "levels": [
+    "architecture",
+    "technical"
+  ],
+  "edgeKinds": [
+    "call",
+    "import"
+  ],
+  "brief": "brief.md",
+  "pages": [
+    {
+      "path": "README.md",
+      "level": null,
+      "title": "Documentation of observatory",
+      "diagrams": []
+    },
+    {
+      "path": "architecture/overview.md",
+      "level": "architecture",
+      "title": "Architecture overview",
+      "diagrams": [
+        {
+          "name": "components",
+          "nodes": [
+            {
+              "id": "observatory:web/src/sky/",
+              "label": "web/src/sky/"
+            },
+            {
+              "id": "observatory:web/app/",
+              "label": "web/app/"
+            },
+            {
+              "id": "observatory:web/src/orbits/",
+              "label": "web/src/orbits/"
+            },
+            {
+              "id": "observatory:sim/src/observatory/ephemeris/",
+              "label": "sim/src/observatory/ephemeris/"
+            },
+            {
+              "id": "observatory:sim/src/observatory/sky/",
+              "label": "sim/src/observatory/sky/"
+            },
+            {
+              "id": "observatory:web/src/api/",
+              "label": "web/src/api/"
+            },
+            {
+              "id": "observatory:web/src/time/",
+              "label": "web/src/time/"
+            },
+            {
+              "id": "observatory:web/src/format/",
+              "label": "web/src/format/"
+            },
+            {
+              "id": "observatory:web/src/cli/",
+              "label": "web/src/cli/"
+            },
+            {
+              "id": "observatory:sim/src/observatory/tools/",
+              "label": "sim/src/observatory/tools/"
+            },
+            {
+              "id": "observatory:sim/src/observatory/catalog/",
+              "label": "sim/src/observatory/catalog/"
+            },
+            {
+              "id": "observatory:sim/src/observatory/",
+              "label": "sim/src/observatory/"
+            }
+          ],
+          "edges": [
+            {
+              "from": "observatory:web/app/",
+              "to": "observatory:web/src/sky/",
+              "label": "8",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/sky/",
+              "to": "observatory:web/src/orbits/",
+              "label": "6",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/sky/",
+              "to": "observatory:sim/src/observatory/ephemeris/",
+              "label": "3",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/tools/",
+              "to": "observatory:sim/src/observatory/ephemeris/",
+              "label": "2",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/app/",
+              "to": "observatory:web/src/format/",
+              "label": "2",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/api/",
+              "to": "observatory:web/src/orbits/",
+              "label": "2",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/cli/",
+              "to": "observatory:web/src/format/",
+              "label": "2",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/",
+              "to": "observatory:sim/src/observatory/ephemeris/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/ephemeris/",
+              "to": "observatory:sim/src/observatory/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/ephemeris/",
+              "to": "observatory:sim/src/observatory/sky/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/sky/",
+              "to": "observatory:sim/src/observatory/catalog/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/tools/",
+              "to": "observatory:sim/src/observatory/catalog/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/app/",
+              "to": "observatory:web/src/time/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/api/",
+              "to": "observatory:web/src/time/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/cli/",
+              "to": "observatory:web/src/sky/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/sky/",
+              "to": "observatory:web/src/api/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/sky/",
+              "to": "observatory:web/src/time/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/time/",
+              "to": "observatory:web/src/orbits/",
+              "label": "1",
+              "style": "solid"
+            }
+          ],
+          "leftOut": 7
+        }
+      ]
+    },
+    {
+      "path": "architecture/entry-points.md",
+      "level": "architecture",
+      "title": "Entry points",
+      "diagrams": []
+    },
+    {
+      "path": "architecture/data-flows.md",
+      "level": "architecture",
+      "title": "Data flows",
+      "diagrams": [
+        {
+          "name": "data-flow-sim-src-observatory-ephemeris-cli-py-main-15702fba",
+          "nodes": [
+            {
+              "id": "observatory:sim/src/observatory/ephemeris/cli.py#main",
+              "label": "sim/src/observatory/ephemeris/cli.py#main"
+            },
+            {
+              "id": "observatory:sim/src/observatory/ephemeris/cli.py#print_table",
+              "label": "sim/src/observatory/ephemeris/cli.py#print_table"
+            },
+            {
+              "id": "observatory:sim/src/observatory/ephemeris/service.py#EphemerisService.where",
+              "label": "sim/src/observatory/ephemeris/service.py#EphemerisService.where"
+            },
+            {
+              "id": "observatory:sim/src/observatory/ephemeris/cli.py",
+              "label": "sim/src/observatory/ephemeris/cli.py"
+            },
+            {
+              "id": "observatory:sim/src/observatory/ephemeris/service.py",
+              "label": "sim/src/observatory/ephemeris/service.py"
+            },
+            {
+              "id": "observatory:sim/src/observatory/ephemeris/table.py",
+              "label": "sim/src/observatory/ephemeris/table.py"
+            }
+          ],
+          "edges": [
+            {
+              "from": "observatory:sim/src/observatory/ephemeris/cli.py#main",
+              "to": "observatory:sim/src/observatory/ephemeris/cli.py#print_table",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/ephemeris/cli.py#print_table",
+              "to": "observatory:sim/src/observatory/ephemeris/service.py#EphemerisService.where",
+              "label": "2",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/ephemeris/cli.py",
+              "to": "observatory:sim/src/observatory/ephemeris/service.py",
+              "label": "3",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/ephemeris/service.py#EphemerisService.where",
+              "to": "observatory:sim/src/observatory/ephemeris/table.py",
+              "label": "4",
+              "style": "dashed"
+            }
+          ],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "architecture/quality.md",
+      "level": "architecture",
+      "title": "Quality",
+      "diagrams": []
+    },
+    {
+      "path": "architecture/limits.md",
+      "level": "architecture",
+      "title": "Limits",
+      "diagrams": []
+    },
+    {
+      "path": "usage/README.md",
+      "level": "technical",
+      "title": "Usage guide",
+      "diagrams": []
+    },
+    {
+      "path": "technical/web-src-orbits/README.md",
+      "level": "technical",
+      "title": "Component web/src/orbits/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:web/src/orbits/",
+              "label": "web/src/orbits/"
+            },
+            {
+              "id": "observatory:web/src/sky/",
+              "label": "web/src/sky/"
+            },
+            {
+              "id": "observatory:web/src/api/",
+              "label": "web/src/api/"
+            },
+            {
+              "id": "observatory:web/src/time/",
+              "label": "web/src/time/"
+            }
+          ],
+          "edges": [
+            {
+              "from": "observatory:web/src/sky/",
+              "to": "observatory:web/src/orbits/",
+              "label": "6",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/api/",
+              "to": "observatory:web/src/orbits/",
+              "label": "2",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/time/",
+              "to": "observatory:web/src/orbits/",
+              "label": "1",
+              "style": "solid"
+            }
+          ],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/sim-src-observatory-ephemeris/README.md",
+      "level": "technical",
+      "title": "Component sim/src/observatory/ephemeris/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:sim/src/observatory/ephemeris/",
+              "label": "sim/src/observatory/ephemeris/"
+            },
+            {
+              "id": "observatory:sim/src/observatory/sky/",
+              "label": "sim/src/observatory/sky/"
+            },
+            {
+              "id": "observatory:sim/src/observatory/",
+              "label": "sim/src/observatory/"
+            },
+            {
+              "id": "observatory:sim/src/observatory/tools/",
+              "label": "sim/src/observatory/tools/"
+            }
+          ],
+          "edges": [
+            {
+              "from": "observatory:sim/src/observatory/ephemeris/",
+              "to": "observatory:sim/src/observatory/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/ephemeris/",
+              "to": "observatory:sim/src/observatory/sky/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/sky/",
+              "to": "observatory:sim/src/observatory/ephemeris/",
+              "label": "3",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/tools/",
+              "to": "observatory:sim/src/observatory/ephemeris/",
+              "label": "2",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/",
+              "to": "observatory:sim/src/observatory/ephemeris/",
+              "label": "1",
+              "style": "solid"
+            }
+          ],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/web-src-sky/README.md",
+      "level": "technical",
+      "title": "Component web/src/sky/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:web/src/sky/",
+              "label": "web/src/sky/"
+            },
+            {
+              "id": "observatory:web/app/",
+              "label": "web/app/"
+            },
+            {
+              "id": "observatory:web/src/orbits/",
+              "label": "web/src/orbits/"
+            },
+            {
+              "id": "observatory:web/src/api/",
+              "label": "web/src/api/"
+            },
+            {
+              "id": "observatory:web/src/time/",
+              "label": "web/src/time/"
+            },
+            {
+              "id": "observatory:web/src/cli/",
+              "label": "web/src/cli/"
+            }
+          ],
+          "edges": [
+            {
+              "from": "observatory:web/src/sky/",
+              "to": "observatory:web/src/orbits/",
+              "label": "6",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/sky/",
+              "to": "observatory:web/src/api/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/sky/",
+              "to": "observatory:web/src/time/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/app/",
+              "to": "observatory:web/src/sky/",
+              "label": "8",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/cli/",
+              "to": "observatory:web/src/sky/",
+              "label": "1",
+              "style": "solid"
+            }
+          ],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/scripts/README.md",
+      "level": "technical",
+      "title": "Component scripts/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:scripts/",
+              "label": "scripts/"
+            }
+          ],
+          "edges": [],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/web-src-api/README.md",
+      "level": "technical",
+      "title": "Component web/src/api/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:web/src/api/",
+              "label": "web/src/api/"
+            },
+            {
+              "id": "observatory:web/src/orbits/",
+              "label": "web/src/orbits/"
+            },
+            {
+              "id": "observatory:web/src/sky/",
+              "label": "web/src/sky/"
+            },
+            {
+              "id": "observatory:web/src/time/",
+              "label": "web/src/time/"
+            }
+          ],
+          "edges": [
+            {
+              "from": "observatory:web/src/api/",
+              "to": "observatory:web/src/orbits/",
+              "label": "2",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/api/",
+              "to": "observatory:web/src/time/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/sky/",
+              "to": "observatory:web/src/api/",
+              "label": "1",
+              "style": "solid"
+            }
+          ],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/sim-src-observatory-catalog/README.md",
+      "level": "technical",
+      "title": "Component sim/src/observatory/catalog/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:sim/src/observatory/catalog/",
+              "label": "sim/src/observatory/catalog/"
+            },
+            {
+              "id": "observatory:sim/src/observatory/sky/",
+              "label": "sim/src/observatory/sky/"
+            },
+            {
+              "id": "observatory:sim/src/observatory/tools/",
+              "label": "sim/src/observatory/tools/"
+            }
+          ],
+          "edges": [
+            {
+              "from": "observatory:sim/src/observatory/sky/",
+              "to": "observatory:sim/src/observatory/catalog/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/tools/",
+              "to": "observatory:sim/src/observatory/catalog/",
+              "label": "1",
+              "style": "solid"
+            }
+          ],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/web-src-time/README.md",
+      "level": "technical",
+      "title": "Component web/src/time/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:web/src/time/",
+              "label": "web/src/time/"
+            },
+            {
+              "id": "observatory:web/src/orbits/",
+              "label": "web/src/orbits/"
+            },
+            {
+              "id": "observatory:web/src/sky/",
+              "label": "web/src/sky/"
+            },
+            {
+              "id": "observatory:web/src/api/",
+              "label": "web/src/api/"
+            },
+            {
+              "id": "observatory:web/app/",
+              "label": "web/app/"
+            }
+          ],
+          "edges": [
+            {
+              "from": "observatory:web/src/time/",
+              "to": "observatory:web/src/orbits/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/app/",
+              "to": "observatory:web/src/time/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/api/",
+              "to": "observatory:web/src/time/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/sky/",
+              "to": "observatory:web/src/time/",
+              "label": "1",
+              "style": "solid"
+            }
+          ],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/web-src-plugins/README.md",
+      "level": "technical",
+      "title": "Component web/src/plugins/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:web/src/plugins/",
+              "label": "web/src/plugins/"
+            },
+            {
+              "id": "observatory:web/app/",
+              "label": "web/app/"
+            }
+          ],
+          "edges": [
+            {
+              "from": "observatory:web/app/",
+              "to": "observatory:web/src/plugins/",
+              "label": "1",
+              "style": "solid"
+            }
+          ],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/plugins-aurora/README.md",
+      "level": "technical",
+      "title": "Component plugins/aurora/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:plugins/aurora/",
+              "label": "plugins/aurora/"
+            }
+          ],
+          "edges": [],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/web-src-format/README.md",
+      "level": "technical",
+      "title": "Component web/src/format/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:web/src/format/",
+              "label": "web/src/format/"
+            },
+            {
+              "id": "observatory:web/src/cli/",
+              "label": "web/src/cli/"
+            },
+            {
+              "id": "observatory:web/app/",
+              "label": "web/app/"
+            }
+          ],
+          "edges": [
+            {
+              "from": "observatory:web/app/",
+              "to": "observatory:web/src/format/",
+              "label": "2",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/cli/",
+              "to": "observatory:web/src/format/",
+              "label": "2",
+              "style": "solid"
+            }
+          ],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/sim-src-observatory/README.md",
+      "level": "technical",
+      "title": "Component sim/src/observatory/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:sim/src/observatory/",
+              "label": "sim/src/observatory/"
+            },
+            {
+              "id": "observatory:sim/src/observatory/ephemeris/",
+              "label": "sim/src/observatory/ephemeris/"
+            }
+          ],
+          "edges": [
+            {
+              "from": "observatory:sim/src/observatory/",
+              "to": "observatory:sim/src/observatory/ephemeris/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/ephemeris/",
+              "to": "observatory:sim/src/observatory/",
+              "label": "1",
+              "style": "solid"
+            }
+          ],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/sim-src-observatory-sky/README.md",
+      "level": "technical",
+      "title": "Component sim/src/observatory/sky/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:sim/src/observatory/sky/",
+              "label": "sim/src/observatory/sky/"
+            },
+            {
+              "id": "observatory:sim/src/observatory/ephemeris/",
+              "label": "sim/src/observatory/ephemeris/"
+            },
+            {
+              "id": "observatory:sim/src/observatory/catalog/",
+              "label": "sim/src/observatory/catalog/"
+            }
+          ],
+          "edges": [
+            {
+              "from": "observatory:sim/src/observatory/sky/",
+              "to": "observatory:sim/src/observatory/ephemeris/",
+              "label": "3",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/sky/",
+              "to": "observatory:sim/src/observatory/catalog/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/ephemeris/",
+              "to": "observatory:sim/src/observatory/sky/",
+              "label": "1",
+              "style": "solid"
+            }
+          ],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/web-src-cli/README.md",
+      "level": "technical",
+      "title": "Component web/src/cli/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:web/src/cli/",
+              "label": "web/src/cli/"
+            },
+            {
+              "id": "observatory:web/src/format/",
+              "label": "web/src/format/"
+            },
+            {
+              "id": "observatory:web/src/sky/",
+              "label": "web/src/sky/"
+            }
+          ],
+          "edges": [
+            {
+              "from": "observatory:web/src/cli/",
+              "to": "observatory:web/src/format/",
+              "label": "2",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/src/cli/",
+              "to": "observatory:web/src/sky/",
+              "label": "1",
+              "style": "solid"
+            }
+          ],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/sim-src-observatory-tools/README.md",
+      "level": "technical",
+      "title": "Component sim/src/observatory/tools/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:sim/src/observatory/tools/",
+              "label": "sim/src/observatory/tools/"
+            },
+            {
+              "id": "observatory:sim/src/observatory/ephemeris/",
+              "label": "sim/src/observatory/ephemeris/"
+            },
+            {
+              "id": "observatory:sim/src/observatory/catalog/",
+              "label": "sim/src/observatory/catalog/"
+            }
+          ],
+          "edges": [
+            {
+              "from": "observatory:sim/src/observatory/tools/",
+              "to": "observatory:sim/src/observatory/ephemeris/",
+              "label": "2",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:sim/src/observatory/tools/",
+              "to": "observatory:sim/src/observatory/catalog/",
+              "label": "1",
+              "style": "solid"
+            }
+          ],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/web-app/README.md",
+      "level": "technical",
+      "title": "Component web/app/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:web/app/",
+              "label": "web/app/"
+            },
+            {
+              "id": "observatory:web/src/sky/",
+              "label": "web/src/sky/"
+            },
+            {
+              "id": "observatory:web/src/format/",
+              "label": "web/src/format/"
+            },
+            {
+              "id": "observatory:web/src/time/",
+              "label": "web/src/time/"
+            },
+            {
+              "id": "observatory:web/src/plugins/",
+              "label": "web/src/plugins/"
+            }
+          ],
+          "edges": [
+            {
+              "from": "observatory:web/app/",
+              "to": "observatory:web/src/sky/",
+              "label": "8",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/app/",
+              "to": "observatory:web/src/format/",
+              "label": "2",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/app/",
+              "to": "observatory:web/src/plugins/",
+              "label": "1",
+              "style": "solid"
+            },
+            {
+              "from": "observatory:web/app/",
+              "to": "observatory:web/src/time/",
+              "label": "1",
+              "style": "solid"
+            }
+          ],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/web/README.md",
+      "level": "technical",
+      "title": "Component web/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:web/",
+              "label": "web/"
+            }
+          ],
+          "edges": [],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/web-scripts/README.md",
+      "level": "technical",
+      "title": "Component web/scripts/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:web/scripts/",
+              "label": "web/scripts/"
+            }
+          ],
+          "edges": [],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/sim-tests/README.md",
+      "level": "technical",
+      "title": "Component sim/tests/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:sim/tests/",
+              "label": "sim/tests/"
+            }
+          ],
+          "edges": [],
+          "leftOut": 0
+        }
+      ]
+    },
+    {
+      "path": "technical/web-src-testing/README.md",
+      "level": "technical",
+      "title": "Component web/src/testing/",
+      "diagrams": [
+        {
+          "name": "neighbourhood",
+          "nodes": [
+            {
+              "id": "observatory:web/src/testing/",
+              "label": "web/src/testing/"
+            }
+          ],
+          "edges": [],
+          "leftOut": 0
+        }
+      ]
+    }
+  ],
+  "slots": [
+    {
+      "key": "summary-repo-e3b0c442",
+      "kind": "summary",
+      "target": "observatory:",
+      "page": "architecture/overview.md",
+      "hash": "80fd01410ecb46c860f929563c285bded3301e1b4edc8965ca4e0bcdcdc118f6",
+      "status": "stale",
+      "hops": null
+    },
+    {
+      "key": "data-flow-sim-src-observatory-ephemeris-cli-py-main-15702fba",
+      "kind": "data-flow",
+      "target": "observatory:sim/src/observatory/ephemeris/cli.py#main",
+      "page": "architecture/data-flows.md",
+      "hash": "38a198daa1f8e5b67e602c772911561db42c1087540a066f62a8668f05c0aee1",
+      "status": "stale",
+      "hops": [
+        {
+          "from": "observatory:sim/src/observatory/ephemeris/cli.py#main",
+          "to": "observatory:sim/src/observatory/ephemeris/cli.py#print_table",
+          "status": "confirmed",
+          "edge": "call",
+          "note": "The table command hands the body and the day count to print_table. MODEL-SENTINEL"
+        },
+        {
+          "from": "observatory:sim/src/observatory/ephemeris/cli.py#print_table",
+          "to": "observatory:sim/src/observatory/ephemeris/service.py#EphemerisService.where",
+          "status": "confirmed",
+          "edge": "call",
+          "note": "Each day asks the service where the body is. MODEL-SENTINEL"
+        },
+        {
+          "from": "observatory:sim/src/observatory/ephemeris/cli.py",
+          "to": "observatory:sim/src/observatory/ephemeris/service.py",
+          "status": "confirmed",
+          "edge": "import",
+          "note": "MODEL-SENTINEL ``` </blockquote> [x](javascript:alert(1)) --> <b>"
+        },
+        {
+          "from": "observatory:sim/src/observatory/ephemeris/service.py#EphemerisService.where",
+          "to": "observatory:sim/src/observatory/ephemeris/table.py",
+          "status": "inferred",
+          "edge": null,
+          "note": "The service reads its tables. MODEL-SENTINEL"
+        }
+      ]
+    },
+    {
+      "key": "data-flow-sim-src-observatory-ephemeris-cli-py-f4c86483",
+      "kind": "data-flow",
+      "target": "observatory:sim/src/observatory/ephemeris/cli.py",
+      "page": "architecture/data-flows.md",
+      "hash": "38a198daa1f8e5b67e602c772911561db42c1087540a066f62a8668f05c0aee1",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "data-flow-scripts-check-sky-sh-79c57f95",
+      "kind": "data-flow",
+      "target": "observatory:scripts/check-sky.sh",
+      "page": "architecture/data-flows.md",
+      "hash": "f7d6627b57ceb93cc8efadf11499e807b5a411b45470ec76c434ee5bbba60aa0",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "data-flow-plugins-aurora-index-ts-ed2c461d",
+      "kind": "data-flow",
+      "target": "observatory:plugins/aurora/index.ts",
+      "page": "architecture/data-flows.md",
+      "hash": "5e0a874f89b6a980860c8003a3bc9a6c4ff062901c95bd5f19823b2f927d363d",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "data-flow-scripts-sync-sky-sh-7f24002b",
+      "kind": "data-flow",
+      "target": "observatory:scripts/sync-sky.sh",
+      "page": "architecture/data-flows.md",
+      "hash": "a0b65b3d79aa96a71455f78aa2379fa795d7d235ff56af00110fbeedc323c956",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "data-flow-sim-src-observatory-__main__-py-4055468e",
+      "kind": "data-flow",
+      "target": "observatory:sim/src/observatory/__main__.py",
+      "page": "architecture/data-flows.md",
+      "hash": "dee80dd2cbf83d991fd9dc8b0a108b33ae61275fdf8a8cbe638692fcbd09fe55",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "data-flow-sim-src-observatory-tools-rebuild-py-10e8d2f2",
+      "kind": "data-flow",
+      "target": "observatory:sim/src/observatory/tools/rebuild.py",
+      "page": "architecture/data-flows.md",
+      "hash": "299dbc1cfe4ea9c2ded2ebc8e3ead283bd74c329c97c0bf05e156ab13906da37",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "data-flow-web-app-api-stars-route-ts-ab1e461f",
+      "kind": "data-flow",
+      "target": "observatory:web/app/api/stars/route.ts",
+      "page": "architecture/data-flows.md",
+      "hash": "ba93879425b134f0182b1af095bb0bea3736f98381d7e6a906311ee789c9aef9",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "data-flow-web-app-page-tsx-4147e421",
+      "kind": "data-flow",
+      "target": "observatory:web/app/page.tsx",
+      "page": "architecture/data-flows.md",
+      "hash": "84bc6f4bd904c0a1ab99cc5a9471c5d905a6b9f2189cd7aef0b280c67e25742e",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-web-src-orbits-55649ccc",
+      "kind": "summary",
+      "target": "observatory:web/src/orbits/",
+      "page": "technical/web-src-orbits/README.md",
+      "hash": "693012210d4dc8705afcf10012f294f4f8d2c9d1a389e227eac7ecd2f3b602c0",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-sim-src-observatory-ephemeris-b14dad40",
+      "kind": "summary",
+      "target": "observatory:sim/src/observatory/ephemeris/",
+      "page": "technical/sim-src-observatory-ephemeris/README.md",
+      "hash": "54ca56fde0ee5efd3ffdd73c68ebd9fdb1a0bff2f239bd1d43520c77d358b78a",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-web-src-sky-44d38375",
+      "kind": "summary",
+      "target": "observatory:web/src/sky/",
+      "page": "technical/web-src-sky/README.md",
+      "hash": "9d821f3c82e64567f9648795a28ab1e3ca17749846e3599ea5cf5c19cc0051c3",
+      "status": "fresh",
+      "hops": null
+    },
+    {
+      "key": "summary-scripts-a3e5b0c9",
+      "kind": "summary",
+      "target": "observatory:scripts/",
+      "page": "technical/scripts/README.md",
+      "hash": "272441939a3ed8bfd8a45a90e865aab119816bda43f3d353a9f96c87adaa41fe",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-web-src-api-e97073c7",
+      "kind": "summary",
+      "target": "observatory:web/src/api/",
+      "page": "technical/web-src-api/README.md",
+      "hash": "8259c64467632a959c601a57166f91f43ecd6dffd57369348a816110d63fe854",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-sim-src-observatory-catalog-cb17adce",
+      "kind": "summary",
+      "target": "observatory:sim/src/observatory/catalog/",
+      "page": "technical/sim-src-observatory-catalog/README.md",
+      "hash": "1d435ef72d5fc2a6556c9534158138f51f3957e73dbd259daf7a6db099877349",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-web-src-time-6a80da13",
+      "kind": "summary",
+      "target": "observatory:web/src/time/",
+      "page": "technical/web-src-time/README.md",
+      "hash": "3c0f2bb30ec67880fcc8833b4f33da3df792488f670abcf57c51510f57c5343b",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-web-src-plugins-2558b378",
+      "kind": "summary",
+      "target": "observatory:web/src/plugins/",
+      "page": "technical/web-src-plugins/README.md",
+      "hash": "1f726301cd59a698b044a94ab041538aa707a13b0d58ac64ae98f203a21e9675",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-plugins-aurora-bb79dfae",
+      "kind": "summary",
+      "target": "observatory:plugins/aurora/",
+      "page": "technical/plugins-aurora/README.md",
+      "hash": "478f757a6360361a7bebe6773aad771ccdb043b4371752e868a21fc181cc9908",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-web-src-format-5c615ae0",
+      "kind": "summary",
+      "target": "observatory:web/src/format/",
+      "page": "technical/web-src-format/README.md",
+      "hash": "c3b6456fd2a4d983de22b19e8420d4b6be4bdfea0fa2515a10baaffac04edf11",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-sim-src-observatory-24c8eb89",
+      "kind": "summary",
+      "target": "observatory:sim/src/observatory/",
+      "page": "technical/sim-src-observatory/README.md",
+      "hash": "40d133fe81466c85d497de6d95ca63c3f8a815b3b4c52bbcf380aaa8386e3680",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-sim-src-observatory-sky-e6f13c3d",
+      "kind": "summary",
+      "target": "observatory:sim/src/observatory/sky/",
+      "page": "technical/sim-src-observatory-sky/README.md",
+      "hash": "8f24d407489c60c551ff32c805c5a3cb5dcc647435a99c6398dac16385e7c40d",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-web-src-cli-f069cf7e",
+      "kind": "summary",
+      "target": "observatory:web/src/cli/",
+      "page": "technical/web-src-cli/README.md",
+      "hash": "662999d8ed5d8ecd7b2ebb1e49cdd20e38171652620d76d9be8de27552a110c9",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-sim-src-observatory-tools-d0553989",
+      "kind": "summary",
+      "target": "observatory:sim/src/observatory/tools/",
+      "page": "technical/sim-src-observatory-tools/README.md",
+      "hash": "b2c9690f581f466ce21955fcbe4747271d3594c9f6c62ecb3a89a4846f75e988",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-web-app-49116f61",
+      "kind": "summary",
+      "target": "observatory:web/app/",
+      "page": "technical/web-app/README.md",
+      "hash": "f6051e7246f10d20bb1c0f94ee065c3db7350ed292deea2dcd245b1e1d9b455c",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-web-1b7ed2c3",
+      "kind": "summary",
+      "target": "observatory:web/",
+      "page": "technical/web/README.md",
+      "hash": "564c5ed88917350df8d05b67d9f3283d479f1fdef3b566ed1579bd3169fd2626",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-web-scripts-785b220a",
+      "kind": "summary",
+      "target": "observatory:web/scripts/",
+      "page": "technical/web-scripts/README.md",
+      "hash": "85a32dcf1d99049b5ee52d31b238e061b15c11748e8ecef699566b2ab3595070",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-sim-tests-e650d6f2",
+      "kind": "summary",
+      "target": "observatory:sim/tests/",
+      "page": "technical/sim-tests/README.md",
+      "hash": "d26e45841da55ee9eefc215c9827acf9c4aa49f275b1f93df27b39cf427a9c44",
+      "status": "missing",
+      "hops": null
+    },
+    {
+      "key": "summary-web-src-testing-444d11bc",
+      "kind": "summary",
+      "target": "observatory:web/src/testing/",
+      "page": "technical/web-src-testing/README.md",
+      "hash": "52ecd36546cef2046d2fa8a1d6ab63694ef4d7936de4e4f514068409a34aa992",
+      "status": "missing",
+      "hops": null
+    }
+  ],
+  "rejectedHops": [
+    {
+      "file": "data-flow-sim-src-observatory-ephemeris-cli-py-main-15702fba.md",
+      "hop": 5,
+      "from": "observatory:sim/src/observatory/ephemeris/cli.py#main",
+      "to": "observatory:sim/src/observatory/ephemeris/gone.py",
+      "reason": "observatory:sim/src/observatory/ephemeris/gone.py: the map holds no such node"
+    }
+  ],
+  "moved": [],
+  "orphans": [],
+  "refused": [
+    {
+      "file": "summary-bad-00000000.md",
+      "reason": "the front matter must open with a line \"---\""
+    }
+  ],
+  "kept": []
+}
